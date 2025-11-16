@@ -69,9 +69,13 @@ function CheckoutForm({ cartItems, onOrderComplete, paymentIntentId }: CheckoutF
       const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         redirect: "if_required",
+        confirmParams: {
+          return_url: `${window.location.origin}/order-confirmation/${paymentIntentId}`,
+        },
       });
 
       if (error) {
+        console.error("Stripe payment confirmation error:", error);
         toast({
           title: "Payment Failed",
           description: error.message,
@@ -106,6 +110,7 @@ function CheckoutForm({ cartItems, onOrderComplete, paymentIntentId }: CheckoutF
         description: `Your order #${order.id} has been confirmed`,
       });
     } catch (error: any) {
+      console.error("Checkout error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to process order",
