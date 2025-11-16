@@ -110,6 +110,15 @@ export class MemStorage implements IStorage {
         imageUrl: "/generated_images/Diamond_engagement_ring_product_92d3b0a3.png",
         stock: 4,
       },
+      {
+        name: "Stained Glass Art Earrings",
+        description: "Exquisite handcrafted earrings featuring colorful stained glass panels in jewel tones. Each piece is a miniature work of art with translucent glass creating beautiful light effects. Silver setting with Art Nouveau inspired design.",
+        price: "449.00",
+        category: "earrings",
+        metal: "silver",
+        imageUrl: "/generated_images/Stained_glass_earrings_product_21d5118c.png",
+        stock: 7,
+      },
     ];
 
     sampleProducts.forEach((product) => {

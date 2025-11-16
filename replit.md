@@ -1,0 +1,176 @@
+# Elegance Jewelry - E-commerce Platform
+
+## Overview
+
+This is a premium e-commerce platform for a local jewelry shop called "Elegance Jewelry". The application allows customers to browse handcrafted jewelry collections (rings, necklaces, bracelets, earrings), filter by category and metal type, add items to cart, and complete purchases using Stripe payment integration. The design emphasizes luxury aesthetics with generous whitespace, photography-first content, and a mobile-optimized experience inspired by high-end jewelry retailers.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework & Build System**
+- React with TypeScript for type-safe component development
+- Vite as the build tool and development server for fast HMR (Hot Module Replacement)
+- Wouter for lightweight client-side routing
+- Single-page application (SPA) architecture with dynamic route handling
+
+**State Management**
+- TanStack Query (React Query) for server state management, caching, and data fetching
+- Local React state (useState) for UI state like cart management, drawer visibility
+- LocalStorage for cart persistence across browser sessions
+
+**UI Component Library**
+- Shadcn UI (New York style variant) with Radix UI primitives for accessible, unstyled components
+- Tailwind CSS for utility-first styling with custom design tokens
+- CSS variables for theming with light/dark mode support
+- Custom typography system using Google Fonts (Cormorant Garamond for headings, Montserrat for body text)
+
+**Form Handling**
+- React Hook Form for performant form state management
+- Zod for runtime schema validation
+- Hookform Resolvers to integrate Zod schemas with React Hook Form
+
+### Backend Architecture
+
+**Server Framework**
+- Express.js running on Node.js
+- ESM (ES Modules) throughout the codebase
+- TypeScript for type safety across client and server
+
+**API Design**
+- RESTful API endpoints under `/api` namespace
+- JSON request/response format
+- Error handling with appropriate HTTP status codes
+- Request logging middleware for API calls
+
+**Storage Layer**
+- In-memory storage implementation (MemStorage) for development
+- Abstract IStorage interface allowing easy swap to database-backed storage
+- Pre-populated sample product data for immediate functionality
+- Database schema defined using Drizzle ORM for PostgreSQL (configured but not yet actively used)
+
+**Database Schema (Drizzle ORM)**
+- Products table: id, name, description, price, category, metal, imageUrl, stock
+- Orders table: customer info, shipping address, total, status, Stripe payment intent ID, timestamps
+- Order Items table: linking orders to products with quantities
+- UUID primary keys with auto-generation
+- Decimal precision for monetary values
+
+### Payment Processing
+
+**Stripe Integration**
+- Stripe API (version 2023-10-16) for payment processing
+- Payment Intent creation on server-side
+- React Stripe.js and Stripe Elements for secure client-side payment form
+- Environment variable configuration for public/secret keys
+- Webhook-ready architecture for payment confirmation (stripe_payment_intent_id stored in orders)
+
+### Design System
+
+**Color Palette**
+- Custom HSL-based color system with semantic tokens
+- Primary color: Rose/pink accent (338 75% 45%)
+- Neutral grays for backgrounds and borders
+- Support for light/dark themes via CSS variables
+
+**Typography**
+- Serif font (Cormorant Garamond) for luxury headings
+- Sans-serif font (Montserrat) for clean body text
+- Responsive font sizing (3xl to 5xl for H1, scaling down to base for body)
+
+**Spacing & Layout**
+- Tailwind spacing scale (4, 6, 8, 12, 16, 24 units)
+- Max container width: 7xl with horizontal padding
+- Responsive grid systems: 2-column mobile, 3-4 column desktop
+- Custom elevation system with hover and active states
+
+### Development Environment
+
+**Replit-Specific Integrations**
+- Runtime error overlay plugin for development
+- Cartographer plugin for code navigation
+- Dev banner for Replit environment awareness
+- Conditional plugin loading based on NODE_ENV and REPL_ID
+
+**Build & Development Scripts**
+- `dev`: Development server with tsx for TypeScript execution
+- `build`: Production build with Vite (client) and esbuild (server)
+- `start`: Production server execution
+- `check`: TypeScript type checking
+- `db:push`: Drizzle Kit schema push to database
+
+### Key Features
+
+**Product Catalog**
+- Category-based filtering (all, rings, necklaces, bracelets, earrings)
+- Metal type filtering (gold, silver, rose-gold, white-gold, platinum)
+- Product detail pages with full descriptions
+- Stock level indicators (low stock warnings, sold out badges)
+
+**Shopping Cart**
+- Side drawer implementation with Sheet component
+- Real-time quantity updates
+- Item removal functionality
+- Subtotal calculation
+- LocalStorage persistence
+
+**Checkout Flow**
+- Multi-step form with customer information and shipping address
+- Stripe Payment Element integration
+- Order confirmation page with order details
+- Email validation and required field validation using Zod schemas
+
+## External Dependencies
+
+### Third-Party Services
+
+**Stripe**
+- Payment processing platform
+- Requires `STRIPE_SECRET_KEY` environment variable for server
+- Requires `VITE_STRIPE_PUBLIC_KEY` environment variable for client
+- Used for creating payment intents and processing credit card payments
+
+**Database**
+- PostgreSQL (via Neon serverless driver)
+- Requires `DATABASE_URL` environment variable
+- Configured via Drizzle ORM but currently using in-memory storage
+- Connection pooling via `@neondatabase/serverless`
+
+### Major NPM Packages
+
+**UI & Styling**
+- `@radix-ui/*`: Accessible UI primitives (20+ components)
+- `tailwindcss`: Utility-first CSS framework
+- `class-variance-authority`: Variant-based component styling
+- `clsx` & `tailwind-merge`: Conditional className utilities
+
+**Data & Forms**
+- `@tanstack/react-query`: Server state management
+- `react-hook-form`: Form state and validation
+- `@hookform/resolvers`: Form validation adapter
+- `zod`: Schema validation
+
+**Payment**
+- `@stripe/stripe-js`: Stripe client library
+- `@stripe/react-stripe-js`: React components for Stripe Elements
+
+**Backend**
+- `express`: Web server framework
+- `drizzle-orm`: TypeScript ORM
+- `drizzle-kit`: Database migrations and schema management
+- `connect-pg-simple`: PostgreSQL session store (configured but not actively used)
+
+**Development**
+- `vite`: Build tool and dev server
+- `tsx`: TypeScript execution for Node.js
+- `esbuild`: JavaScript bundler for server code
+- `@vitejs/plugin-react`: React plugin for Vite
+
+### Asset Management
+- Images stored in `attached_assets/generated_images/` directory
+- Hero banner and product images referenced via import aliases
+- Vite asset resolution configured with `@assets` alias
