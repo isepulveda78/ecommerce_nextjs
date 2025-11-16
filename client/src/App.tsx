@@ -3,16 +3,125 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useToast } from "@/hooks/use-toast";
+import { useState, useEffect } from "react";
 import NotFound from "@/pages/not-found";
+import Home from "@/pages/Home";
+import Shop from "@/pages/Shop";
+import ProductDetail from "@/pages/ProductDetail";
+import Checkout from "@/pages/Checkout";
+import OrderConfirmation from "@/pages/OrderConfirmation";
+import Header from "@/components/Header";
+import CartDrawer from "@/components/CartDrawer";
+import type { Product, CartItem } from "@shared/schema";
 
 function Router() {
+  const { toast } = useToast();
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
+    const saved = localStorage.getItem("cart");
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem("cart", JSON.stringify(cartItems));
+  }, [cartItems]);
+
+  const addToCart = (product: Product) => {
+    setCartItems((prev) => {
+      const existing = prev.find((item) => item.product.id === product.id);
+      if (existing) {
+        toast({
+          title: "Updated cart",
+          description: `Increased quantity of ${product.name}`,
+        });
+        return prev.map((item) =>
+          item.product.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
+      } else {
+        toast({
+          title: "Added to cart",
+          description: `${product.name} has been added to your cart`,
+        });
+        return [
+          ...prev,
+          {
+            product: {
+              id: product.id,
+              name: product.name,
+              price: product.price,
+              imageUrl: product.imageUrl,
+              category: product.category,
+              metal: product.metal,
+            },
+            quantity: 1,
+          },
+        ];
+      }
+    });
+  };
+
+  const updateQuantity = (productId: string, newQuantity: number) => {
+    if (newQuantity < 1) return;
+    setCartItems((prev) =>
+      prev.map((item) =>
+        item.product.id === productId ? { ...item, quantity: newQuantity } : item
+      )
+    );
+  };
+
+  const removeItem = (productId: string) => {
+    setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
+    toast({
+      title: "Removed from cart",
+      description: "Item has been removed from your cart",
+    });
+  };
+
+  const clearCart = () => {
+    setCartItems([]);
+  };
+
+  const handleOrderComplete = (orderId: string) => {
+    clearCart();
+    toast({
+      title: "Order placed successfully!",
+      description: `Your order #${orderId} has been confirmed`,
+    });
+  };
+
+  const cartItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
   return (
-    <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
-      <Route component={NotFound} />
-    </Switch>
+    <>
+      <Header cartItemCount={cartItemCount} onCartClick={() => setIsCartOpen(true)} />
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cartItems={cartItems}
+        onUpdateQuantity={updateQuantity}
+        onRemoveItem={removeItem}
+      />
+      <Switch>
+        <Route path="/" component={() => <Home onAddToCart={addToCart} />} />
+        <Route path="/shop" component={() => <Shop onAddToCart={addToCart} />} />
+        <Route 
+          path="/category/:category" 
+          component={({ params }) => (
+            <Shop onAddToCart={addToCart} initialCategory={params.category} />
+          )} 
+        />
+        <Route path="/product/:id" component={() => <ProductDetail onAddToCart={addToCart} />} />
+        <Route 
+          path="/checkout" 
+          component={() => <Checkout cartItems={cartItems} onOrderComplete={handleOrderComplete} />} 
+        />
+        <Route path="/order-confirmation/:id" component={OrderConfirmation} />
+        <Route component={NotFound} />
+      </Switch>
+    </>
   );
 }
 

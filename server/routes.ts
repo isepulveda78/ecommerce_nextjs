@@ -1,13 +1,134 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import Stripe from "stripe";
 import { storage } from "./storage";
+import { insertOrderSchema, insertOrderItemSchema } from "@shared/schema";
+import { z } from "zod";
+
+const stripe = process.env.STRIPE_SECRET_KEY
+  ? new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2023-10-16",
+    })
+  : null;
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Get all products
+  app.get("/api/products", async (req, res) => {
+    try {
+      const products = await storage.getProducts();
+      res.json(products);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching products: " + error.message });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Get single product by ID
+  app.get("/api/products/:id", async (req, res) => {
+    try {
+      const product = await storage.getProduct(req.params.id);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      res.json(product);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching product: " + error.message });
+    }
+  });
+
+  // Create payment intent for Stripe
+  app.post("/api/create-payment-intent", async (req, res) => {
+    try {
+      if (!stripe) {
+        return res.status(500).json({ message: "Stripe is not configured. Please set STRIPE_SECRET_KEY." });
+      }
+
+      const { amount } = req.body;
+      
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount * 100), // Convert to cents
+        currency: "usd",
+        automatic_payment_methods: {
+          enabled: true,
+        },
+      });
+
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        paymentIntentId: paymentIntent.id,
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: "Error creating payment intent: " + error.message });
+    }
+  });
+
+  // Create order
+  app.post("/api/orders", async (req, res) => {
+    try {
+      // Validate order data
+      const orderData = insertOrderSchema.parse({
+        customerName: req.body.customerName,
+        customerEmail: req.body.customerEmail,
+        customerPhone: req.body.customerPhone,
+        shippingAddress: req.body.shippingAddress,
+        city: req.body.city,
+        state: req.body.state,
+        zipCode: req.body.zipCode,
+        total: req.body.total,
+        stripePaymentIntentId: req.body.stripePaymentIntentId,
+      });
+
+      // Create the order
+      const order = await storage.createOrder(orderData);
+
+      // Create order items
+      if (req.body.items && Array.isArray(req.body.items)) {
+        for (const item of req.body.items) {
+          const orderItemData = insertOrderItemSchema.parse({
+            orderId: order.id,
+            productId: item.productId,
+            productName: item.productName,
+            productPrice: item.productPrice,
+            quantity: item.quantity,
+          });
+          await storage.createOrderItem(orderItemData);
+        }
+      }
+
+      res.json(order);
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid order data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Error creating order: " + error.message });
+    }
+  });
+
+  // Get order by ID
+  app.get("/api/orders/:id", async (req, res) => {
+    try {
+      const order = await storage.getOrder(req.params.id);
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      res.json(order);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching order: " + error.message });
+    }
+  });
+
+  // Get order items
+  app.get("/api/orders/:id/items", async (req, res) => {
+    try {
+      const orderItems = await storage.getOrderItems(req.params.id);
+      res.json(orderItems);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching order items: " + error.message });
+    }
+  });
 
   const httpServer = createServer(app);
 

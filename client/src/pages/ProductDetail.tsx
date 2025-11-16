@@ -1,0 +1,177 @@
+import { useQuery } from "@tanstack/react-query";
+import { useRoute } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { ArrowLeft, ShieldCheck, Truck, RefreshCcw } from "lucide-react";
+import { Link } from "wouter";
+import type { Product } from "@shared/schema";
+
+interface ProductDetailProps {
+  onAddToCart: (product: Product) => void;
+}
+
+export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
+  const [, params] = useRoute("/product/:id");
+  const productId = params?.id;
+
+  const { data: product, isLoading } = useQuery<Product>({
+    queryKey: ["/api/products", productId],
+    enabled: !!productId,
+  });
+
+  const formatPrice = (price: string) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+    }).format(parseFloat(price));
+  };
+
+  const formatMetal = (metal: string) => {
+    return metal.split('-').map(word => 
+      word.charAt(0).toUpperCase() + word.slice(1)
+    ).join(' ');
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen py-12 px-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            <div className="aspect-square bg-muted rounded-lg animate-pulse" />
+            <div className="space-y-4">
+              <div className="h-8 bg-muted rounded animate-pulse" />
+              <div className="h-6 bg-muted rounded animate-pulse w-1/2" />
+              <div className="h-20 bg-muted rounded animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="min-h-screen py-12 px-6">
+        <div className="max-w-7xl mx-auto text-center">
+          <h1 className="text-2xl font-semibold mb-4">Product not found</h1>
+          <Link href="/shop">
+            <Button data-testid="button-back-to-shop">Back to Shop</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen py-12 px-6">
+      <div className="max-w-7xl mx-auto">
+        <Link href="/shop">
+          <Button variant="ghost" className="mb-8" data-testid="button-back">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Shop
+          </Button>
+        </Link>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          {/* Product Image */}
+          <div className="aspect-square overflow-hidden rounded-lg bg-muted">
+            <img
+              src={product.imageUrl}
+              alt={product.name}
+              className="w-full h-full object-cover"
+              data-testid="img-product-detail"
+            />
+          </div>
+
+          {/* Product Details */}
+          <div className="lg:sticky lg:top-24 lg:h-fit">
+            <div className="space-y-6">
+              <div>
+                <h1 className="font-serif text-3xl md:text-4xl font-medium mb-4" data-testid="text-product-name">
+                  {product.name}
+                </h1>
+                <p className="text-3xl font-semibold mb-2" data-testid="text-product-price">
+                  {formatPrice(product.price)}
+                </p>
+                <div className="flex gap-2 items-center">
+                  <Badge variant="secondary">{formatMetal(product.metal)}</Badge>
+                  <Badge variant="secondary">{product.category}</Badge>
+                  {product.stock < 5 && product.stock > 0 && (
+                    <Badge variant="destructive">Only {product.stock} left</Badge>
+                  )}
+                  {product.stock === 0 && (
+                    <Badge variant="secondary">Out of Stock</Badge>
+                  )}
+                </div>
+              </div>
+
+              <Separator />
+
+              <div>
+                <h3 className="font-semibold mb-2">Description</h3>
+                <p className="text-muted-foreground leading-relaxed" data-testid="text-product-description">
+                  {product.description}
+                </p>
+              </div>
+
+              <Separator />
+
+              <div className="space-y-3">
+                <h3 className="font-semibold">Specifications</h3>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Material</span>
+                    <span className="font-medium">{formatMetal(product.metal)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Category</span>
+                    <span className="font-medium capitalize">{product.category}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Stock</span>
+                    <span className="font-medium">{product.stock} available</span>
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                size="lg"
+                className="w-full"
+                onClick={() => onAddToCart(product)}
+                disabled={product.stock === 0}
+                data-testid="button-add-to-cart"
+              >
+                {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
+              </Button>
+
+              <div className="space-y-3 pt-4">
+                <div className="flex items-start gap-3 text-sm">
+                  <Truck className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-medium">Free Shipping</p>
+                    <p className="text-muted-foreground">Complimentary shipping on all orders</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 text-sm">
+                  <RefreshCcw className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-medium">30-Day Returns</p>
+                    <p className="text-muted-foreground">Easy returns within 30 days</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 text-sm">
+                  <ShieldCheck className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-medium">Secure Payment</p>
+                    <p className="text-muted-foreground">Encrypted transactions via Stripe</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

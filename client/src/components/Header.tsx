@@ -1,0 +1,104 @@
+import { ShoppingCart, Menu, X } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+
+interface HeaderProps {
+  cartItemCount: number;
+  onCartClick: () => void;
+}
+
+export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
+  const [location] = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navLinks = [
+    { path: "/", label: "Home" },
+    { path: "/shop", label: "Shop All" },
+    { path: "/category/rings", label: "Rings" },
+    { path: "/category/necklaces", label: "Necklaces" },
+    { path: "/category/bracelets", label: "Bracelets" },
+    { path: "/category/earrings", label: "Earrings" },
+  ];
+
+  return (
+    <header className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
+      <div className="max-w-7xl mx-auto px-6">
+        <div className="flex items-center justify-between h-16">
+          {/* Mobile Menu Button */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            data-testid="button-mobile-menu"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+
+          {/* Logo */}
+          <Link href="/" data-testid="link-home">
+            <h1 className="font-serif text-2xl md:text-3xl font-medium tracking-wide cursor-pointer">
+              Elegance
+            </h1>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-1">
+            {navLinks.map((link) => (
+              <Link key={link.path} href={link.path}>
+                <Button
+                  variant="ghost"
+                  className={location === link.path ? "bg-accent" : ""}
+                  data-testid={`link-${link.label.toLowerCase().replace(/\s/g, '-')}`}
+                >
+                  {link.label}
+                </Button>
+              </Link>
+            ))}
+          </nav>
+
+          {/* Cart Button */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative"
+            onClick={onCartClick}
+            data-testid="button-cart"
+          >
+            <ShoppingCart className="h-5 w-5" />
+            {cartItemCount > 0 && (
+              <Badge
+                className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+                data-testid="badge-cart-count"
+              >
+                {cartItemCount}
+              </Badge>
+            )}
+          </Button>
+        </div>
+
+        {/* Mobile Navigation */}
+        {mobileMenuOpen && (
+          <nav className="md:hidden py-4 border-t">
+            <div className="flex flex-col gap-2">
+              {navLinks.map((link) => (
+                <Link key={link.path} href={link.path}>
+                  <Button
+                    variant="ghost"
+                    className={`w-full justify-start ${location === link.path ? "bg-accent" : ""}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                    data-testid={`mobile-link-${link.label.toLowerCase().replace(/\s/g, '-')}`}
+                  >
+                    {link.label}
+                  </Button>
+                </Link>
+              ))}
+            </div>
+          </nav>
+        )}
+      </div>
+    </header>
+  );
+}
