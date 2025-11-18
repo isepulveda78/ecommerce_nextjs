@@ -36,7 +36,7 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
   if (isLoading) {
     return (
       <div className="min-h-screen py-12 px-6">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-[960px] mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
             <div className="aspect-square bg-muted rounded-lg animate-pulse" />
             <div className="space-y-4">
@@ -53,7 +53,7 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
   if (!product) {
     return (
       <div className="min-h-screen py-12 px-6">
-        <div className="max-w-7xl mx-auto text-center">
+        <div className="max-w-[960px] mx-auto text-center">
           <h1 className="text-2xl font-semibold mb-4">Product not found</h1>
           <Link href="/shop">
             <Button data-testid="button-back-to-shop">Back to Shop</Button>
@@ -65,7 +65,7 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
 
   return (
     <div className="min-h-screen py-12 px-6">
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-[960px] mx-auto">
         <Link href="/shop">
           <Button variant="ghost" className="mb-8" data-testid="button-back">
             <ArrowLeft className="h-4 w-4 mr-2" />

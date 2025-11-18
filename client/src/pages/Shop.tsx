@@ -25,7 +25,7 @@ export default function Shop({ onAddToCart, initialCategory = "all" }: ShopProps
 
   return (
     <div className="min-h-screen py-12 px-6">
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-[960px] mx-auto">
         <div className="mb-8">
           <h1 className="font-serif text-4xl md:text-5xl font-medium mb-4" data-testid="heading-category">
             {selectedCategory === "all" 

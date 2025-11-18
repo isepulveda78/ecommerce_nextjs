@@ -22,7 +22,7 @@ export default function Home({ onAddToCart }: HomeProps) {
       
       {/* Featured Products Section */}
       <section className="py-16 md:py-24 px-6">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-[960px] mx-auto">
           <div className="text-center mb-12">
             <h2 className="font-serif text-3xl md:text-4xl font-medium mb-4">
               Featured Collection
@@ -62,7 +62,7 @@ export default function Home({ onAddToCart }: HomeProps) {
 
       {/* Trust Section */}
       <section className="py-16 bg-muted/30" data-testid="section-trust">
-        <div className="max-w-7xl mx-auto px-6">
+        <div className="max-w-[960px] mx-auto px-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
             <div data-testid="trust-free-shipping">
               <h3 className="font-semibold text-lg mb-2">Free Shipping</h3>

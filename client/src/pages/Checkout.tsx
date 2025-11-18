@@ -361,7 +361,7 @@ export default function Checkout({ cartItems, onOrderComplete }: CheckoutProps) 
   if (error) {
     return (
       <div className="min-h-screen py-12 px-6">
-        <div className="max-w-3xl mx-auto text-center">
+        <div className="max-w-[960px] mx-auto text-center">
           <h1 className="font-serif text-4xl font-medium mb-4" data-testid="heading-checkout-error">Checkout Error</h1>
           <p className="text-destructive mb-6" data-testid="text-error-message">{error}</p>
           <Button onClick={() => setLocation("/shop")} data-testid="button-return-to-shop">Return to Shop</Button>
@@ -380,7 +380,7 @@ export default function Checkout({ cartItems, onOrderComplete }: CheckoutProps) 
 
   return (
     <div className="min-h-screen py-12 px-6">
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-[960px] mx-auto">
         <h1 className="font-serif text-4xl font-medium mb-8">Checkout</h1>
         <Elements stripe={stripePromise} options={{ clientSecret }}>
           <CheckoutForm cartItems={cartItems} onOrderComplete={onOrderComplete} paymentIntentId={paymentIntentId} />

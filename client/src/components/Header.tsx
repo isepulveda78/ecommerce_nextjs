@@ -24,7 +24,7 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
-      <div className="max-w-7xl mx-auto px-6">
+      <div className="max-w-[960px] mx-auto px-6">
         <div className="flex items-center justify-between h-16">
           {/* Mobile Menu Button */}
           <Button
