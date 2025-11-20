@@ -24,7 +24,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Pencil, Trash2, Plus } from "lucide-react";
+import { Pencil, Trash2, Plus, Search, X } from "lucide-react";
 import type { Product, InsertProduct, Category, InsertCategory } from "@shared/schema";
 
 export default function Admin() {
@@ -43,6 +43,11 @@ export default function Admin() {
     imageUrl: "",
     stock: 10,
   });
+
+  // Product filter state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedMetal, setSelectedMetal] = useState("all");
 
   // Category state
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
@@ -70,15 +75,22 @@ export default function Admin() {
 
   // Fetch products and categories
   const { data: productsResult, isLoading: productsLoading } = useQuery({
-    queryKey: ["/api/products"],
+    queryKey: ["/api/products", selectedCategory, selectedMetal, searchQuery],
     queryFn: async () => {
-      const response = await fetch("/api/products?limit=1000");
+      const params = new URLSearchParams();
+      if (selectedCategory !== "all") params.append("category", selectedCategory);
+      if (selectedMetal !== "all") params.append("metal", selectedMetal);
+      if (searchQuery) params.append("search", searchQuery);
+      params.append("limit", "1000");
+
+      const response = await fetch(`/api/products?${params.toString()}`);
       if (!response.ok) throw new Error("Failed to fetch products");
       return response.json();
     },
   });
 
   const products = productsResult?.products || [];
+  const totalProducts = productsResult?.total || 0;
 
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ["/api/admin/categories"],
@@ -357,7 +369,12 @@ export default function Admin() {
           {/* Products Tab */}
           <TabsContent value="products">
             <div className="mb-6 flex justify-between items-center">
-              <h2 className="text-2xl font-semibold">Products</h2>
+              <div>
+                <h2 className="text-2xl font-semibold">Products</h2>
+                <p className="text-sm text-muted-foreground mt-1" data-testid="text-admin-product-count">
+                  {totalProducts} {totalProducts === 1 ? 'product' : 'products'}
+                </p>
+              </div>
               <Dialog open={isProductDialogOpen} onOpenChange={setIsProductDialogOpen}>
                 <DialogTrigger asChild>
                   <Button onClick={resetProductForm} data-testid="button-add-product">
@@ -486,10 +503,93 @@ export default function Admin() {
               </Dialog>
             </div>
 
+            {/* Product Filters */}
+            <Card className="mb-6 p-4">
+              <div className="flex flex-wrap gap-4 items-end">
+                <div className="flex-1 min-w-[200px]">
+                  <Label htmlFor="admin-search" className="mb-2 block">Search</Label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="admin-search"
+                      type="text"
+                      placeholder="Search products..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10"
+                      data-testid="input-admin-search"
+                    />
+                    {searchQuery && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-1 top-1/2 transform -translate-y-1/2 h-7 w-7"
+                        onClick={() => setSearchQuery("")}
+                        data-testid="button-clear-search"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                <div className="w-[180px]">
+                  <Label htmlFor="admin-category-filter" className="mb-2 block">Category</Label>
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger id="admin-category-filter" data-testid="select-admin-category">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Categories</SelectItem>
+                      {categories?.map((category) => (
+                        <SelectItem key={category.id} value={category.slug}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="w-[180px]">
+                  <Label htmlFor="admin-metal-filter" className="mb-2 block">Metal Type</Label>
+                  <Select value={selectedMetal} onValueChange={setSelectedMetal}>
+                    <SelectTrigger id="admin-metal-filter" data-testid="select-admin-metal">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Metals</SelectItem>
+                      <SelectItem value="gold">Gold</SelectItem>
+                      <SelectItem value="silver">Silver</SelectItem>
+                      <SelectItem value="rose-gold">Rose Gold</SelectItem>
+                      <SelectItem value="white-gold">White Gold</SelectItem>
+                      <SelectItem value="platinum">Platinum</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {(searchQuery || selectedCategory !== "all" || selectedMetal !== "all") && (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedCategory("all");
+                      setSelectedMetal("all");
+                    }}
+                    data-testid="button-clear-all-filters"
+                  >
+                    Clear Filters
+                  </Button>
+                )}
+              </div>
+            </Card>
+
             {productsLoading ? (
               <div className="text-center py-12">
                 <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
               </div>
+            ) : products.length === 0 ? (
+              <Card className="p-12 text-center">
+                <p className="text-muted-foreground" data-testid="empty-state-admin-products">
+                  No products found matching your filters.
+                </p>
+              </Card>
             ) : (
               <Card>
                 <div className="overflow-x-auto">
