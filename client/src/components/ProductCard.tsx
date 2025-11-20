@@ -53,10 +53,10 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
           </h3>
         </Link>
         <p className="text-sm text-muted-foreground mb-3">{formatMetal(product.metal)}</p>
-        <div className="flex items-center justify-between">
-          <p className="text-xl font-semibold" data-testid={`text-product-price-${product.id}`}>
-            {formatPrice(product.price)}
-          </p>
+        <p className="text-xl font-semibold mb-4" data-testid={`text-product-price-${product.id}`}>
+          {formatPrice(product.price)}
+        </p>
+        <div className="flex justify-center">
           <Button
             size="sm"
             onClick={(e) => {
