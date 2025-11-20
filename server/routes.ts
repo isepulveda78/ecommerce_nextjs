@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import Stripe from "stripe";
 import { storage } from "./storage";
-import { insertOrderSchema, insertOrderItemSchema, insertProductSchema } from "@shared/schema";
+import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 
@@ -28,6 +28,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Admin Category Management (Protected)
+  app.get("/api/admin/categories", isAuthenticated, async (req, res) => {
+    try {
+      const categories = await storage.getCategories();
+      res.json(categories);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching categories: " + error.message });
+    }
+  });
+
+  app.post("/api/admin/categories", isAuthenticated, async (req, res) => {
+    try {
+      const categoryData = insertCategorySchema.parse(req.body);
+      const category = await storage.createCategory(categoryData);
+      res.json(category);
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid category data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Error creating category: " + error.message });
+    }
+  });
+
+  app.put("/api/admin/categories/:id", isAuthenticated, async (req, res) => {
+    try {
+      const categoryData = insertCategorySchema.partial().parse(req.body);
+      const category = await storage.updateCategory(req.params.id, categoryData);
+      res.json(category);
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid category data", errors: error.errors });
+      }
+      if (error.message === "Category not found") {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.status(500).json({ message: "Error updating category: " + error.message });
+    }
+  });
+
+  app.delete("/api/admin/categories/:id", isAuthenticated, async (req, res) => {
+    try {
+      await storage.deleteCategory(req.params.id);
+      res.json({ message: "Category deleted successfully" });
+    } catch (error: any) {
+      if (error.message === "Category not found") {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.status(500).json({ message: "Error deleting category: " + error.message });
     }
   });
 

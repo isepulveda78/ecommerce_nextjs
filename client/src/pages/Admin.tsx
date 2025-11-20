@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -24,14 +25,16 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Pencil, Trash2, Plus } from "lucide-react";
-import type { Product, InsertProduct } from "@shared/schema";
+import type { Product, InsertProduct, Category, InsertCategory } from "@shared/schema";
 
 export default function Admin() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  
+  // Product state
+  const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [formData, setFormData] = useState<InsertProduct>({
+  const [productFormData, setProductFormData] = useState<InsertProduct>({
     name: "",
     description: "",
     price: "",
@@ -40,6 +43,16 @@ export default function Admin() {
     imageUrl: "",
     stock: 10,
   });
+
+  // Category state
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [categoryFormData, setCategoryFormData] = useState<InsertCategory>({
+    name: "",
+    slug: "",
+    description: "",
+  });
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -55,19 +68,25 @@ export default function Admin() {
     }
   }, [isAuthenticated, authLoading, toast]);
 
-  const { data: products, isLoading } = useQuery<Product[]>({
+  // Fetch products and categories
+  const { data: products, isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
   });
 
-  const createMutation = useMutation({
+  const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
+    queryKey: ["/api/admin/categories"],
+  });
+
+  // Product mutations
+  const createProductMutation = useMutation({
     mutationFn: async (data: InsertProduct) => {
       await apiRequest("POST", "/api/admin/products", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       toast({ title: "Product created successfully!" });
-      setIsDialogOpen(false);
-      resetForm();
+      setIsProductDialogOpen(false);
+      resetProductForm();
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
@@ -89,15 +108,15 @@ export default function Admin() {
     },
   });
 
-  const updateMutation = useMutation({
+  const updateProductMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<InsertProduct> }) => {
       await apiRequest("PUT", `/api/admin/products/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       toast({ title: "Product updated successfully!" });
-      setIsDialogOpen(false);
-      resetForm();
+      setIsProductDialogOpen(false);
+      resetProductForm();
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
@@ -119,7 +138,7 @@ export default function Admin() {
     },
   });
 
-  const deleteMutation = useMutation({
+  const deleteProductMutation = useMutation({
     mutationFn: async (id: string) => {
       await apiRequest("DELETE", `/api/admin/products/${id}`);
     },
@@ -147,8 +166,98 @@ export default function Admin() {
     },
   });
 
-  const resetForm = () => {
-    setFormData({
+  // Category mutations
+  const createCategoryMutation = useMutation({
+    mutationFn: async (data: InsertCategory) => {
+      await apiRequest("POST", "/api/admin/categories", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/categories"] });
+      toast({ title: "Category created successfully!" });
+      setIsCategoryDialogOpen(false);
+      resetCategoryForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Session expired. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateCategoryMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<InsertCategory> }) => {
+      await apiRequest("PUT", `/api/admin/categories/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/categories"] });
+      toast({ title: "Category updated successfully!" });
+      setIsCategoryDialogOpen(false);
+      resetCategoryForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Session expired. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteCategoryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/categories/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/categories"] });
+      toast({ title: "Category deleted successfully!" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Session expired. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Product handlers
+  const resetProductForm = () => {
+    setProductFormData({
       name: "",
       description: "",
       price: "",
@@ -160,9 +269,9 @@ export default function Admin() {
     setEditingProduct(null);
   };
 
-  const handleEdit = (product: Product) => {
+  const handleEditProduct = (product: Product) => {
     setEditingProduct(product);
-    setFormData({
+    setProductFormData({
       name: product.name,
       description: product.description,
       price: product.price,
@@ -171,236 +280,404 @@ export default function Admin() {
       imageUrl: product.imageUrl,
       stock: product.stock,
     });
-    setIsDialogOpen(true);
+    setIsProductDialogOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleProductSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingProduct) {
-      updateMutation.mutate({ id: editingProduct.id, data: formData });
+      updateProductMutation.mutate({ id: editingProduct.id, data: productFormData });
     } else {
-      createMutation.mutate(formData);
+      createProductMutation.mutate(productFormData);
     }
   };
 
-  if (authLoading || !isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
-      </div>
-    );
+  // Category handlers
+  const resetCategoryForm = () => {
+    setCategoryFormData({
+      name: "",
+      slug: "",
+      description: "",
+    });
+    setEditingCategory(null);
+    setSlugManuallyEdited(false);
+  };
+
+  const handleEditCategory = (category: Category) => {
+    setEditingCategory(category);
+    setCategoryFormData({
+      name: category.name,
+      slug: category.slug,
+      description: category.description || "",
+    });
+    setSlugManuallyEdited(true);
+    setIsCategoryDialogOpen(true);
+  };
+
+  const handleCategorySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingCategory) {
+      updateCategoryMutation.mutate({ id: editingCategory.id, data: categoryFormData });
+    } else {
+      createCategoryMutation.mutate(categoryFormData);
+    }
+  };
+
+  // Auto-generate slug from name
+  const generateSlug = (name: string) => {
+    return name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  };
+
+  if (authLoading) {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  }
+
+  if (!isAuthenticated) {
+    return null;
   }
 
   return (
-    <div className="min-h-screen py-12 px-6">
-      <div className="max-w-[960px] mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="font-serif text-4xl font-medium mb-2" data-testid="heading-admin">Product Management</h1>
-            <p className="text-muted-foreground">Manage your jewelry collection</p>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={() => window.location.href = "/api/logout"}
-              data-testid="button-logout"
-            >
-              Logout
-            </Button>
-            <Dialog open={isDialogOpen} onOpenChange={(open) => {
-              setIsDialogOpen(open);
-              if (!open) resetForm();
-            }}>
-              <DialogTrigger asChild>
-                <Button data-testid="button-add-product">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Product
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>{editingProduct ? "Edit Product" : "Add New Product"}</DialogTitle>
-                </DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div>
-                    <Label htmlFor="name">Product Name</Label>
-                    <Input
-                      id="name"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      required
-                      data-testid="input-product-name"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                      id="description"
-                      value={formData.description}
-                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                      required
-                      rows={4}
-                      data-testid="input-product-description"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="price">Price (USD)</Label>
-                      <Input
-                        id="price"
-                        type="text"
-                        value={formData.price}
-                        onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                        placeholder="999.00"
-                        required
-                        data-testid="input-product-price"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="stock">Stock</Label>
-                      <Input
-                        id="stock"
-                        type="number"
-                        value={formData.stock}
-                        onChange={(e) => setFormData({ ...formData, stock: parseInt(e.target.value) })}
-                        required
-                        data-testid="input-product-stock"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="category">Category</Label>
-                      <Select
-                        value={formData.category}
-                        onValueChange={(value) => setFormData({ ...formData, category: value })}
-                      >
-                        <SelectTrigger data-testid="select-product-category">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="rings">Rings</SelectItem>
-                          <SelectItem value="necklaces">Necklaces</SelectItem>
-                          <SelectItem value="bracelets">Bracelets</SelectItem>
-                          <SelectItem value="earrings">Earrings</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label htmlFor="metal">Metal</Label>
-                      <Select
-                        value={formData.metal}
-                        onValueChange={(value) => setFormData({ ...formData, metal: value })}
-                      >
-                        <SelectTrigger data-testid="select-product-metal">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="gold">Gold</SelectItem>
-                          <SelectItem value="silver">Silver</SelectItem>
-                          <SelectItem value="rose-gold">Rose Gold</SelectItem>
-                          <SelectItem value="white-gold">White Gold</SelectItem>
-                          <SelectItem value="platinum">Platinum</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div>
-                    <Label htmlFor="imageUrl">Image URL</Label>
-                    <Input
-                      id="imageUrl"
-                      value={formData.imageUrl}
-                      onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                      placeholder="/generated_images/product.png"
-                      required
-                      data-testid="input-product-image"
-                    />
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Use paths like: /generated_images/your_image.png
-                    </p>
-                  </div>
-                  <div className="flex justify-end gap-2 pt-4">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setIsDialogOpen(false)}
-                      data-testid="button-cancel"
-                    >
-                      Cancel
-                    </Button>
-                    <Button type="submit" data-testid="button-save-product">
-                      {editingProduct ? "Update Product" : "Create Product"}
-                    </Button>
-                  </div>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </div>
+    <div className="min-h-screen bg-background">
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <h1 className="text-4xl font-serif font-bold mb-8" data-testid="heading-admin">Admin Panel</h1>
 
-        {isLoading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
-          </div>
-        ) : (
-          <Card>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="border-b">
-                  <tr>
-                    <th className="text-left p-4 font-semibold">Image</th>
-                    <th className="text-left p-4 font-semibold">Name</th>
-                    <th className="text-left p-4 font-semibold">Category</th>
-                    <th className="text-left p-4 font-semibold">Price</th>
-                    <th className="text-left p-4 font-semibold">Stock</th>
-                    <th className="text-right p-4 font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products?.map((product) => (
-                    <tr key={product.id} className="border-b last:border-0" data-testid={`row-product-${product.id}`}>
-                      <td className="p-4">
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          className="w-16 h-16 object-cover rounded"
+        <Tabs defaultValue="products" className="w-full">
+          <TabsList className="mb-6">
+            <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
+            <TabsTrigger value="categories" data-testid="tab-categories">Categories</TabsTrigger>
+          </TabsList>
+
+          {/* Products Tab */}
+          <TabsContent value="products">
+            <div className="mb-6 flex justify-between items-center">
+              <h2 className="text-2xl font-semibold">Products</h2>
+              <Dialog open={isProductDialogOpen} onOpenChange={setIsProductDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button onClick={resetProductForm} data-testid="button-add-product">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Product
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>{editingProduct ? "Edit Product" : "Add New Product"}</DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleProductSubmit} className="space-y-4">
+                    <div>
+                      <Label htmlFor="name">Product Name</Label>
+                      <Input
+                        id="name"
+                        value={productFormData.name}
+                        onChange={(e) => setProductFormData({ ...productFormData, name: e.target.value })}
+                        required
+                        data-testid="input-product-name"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="description">Description</Label>
+                      <Textarea
+                        id="description"
+                        value={productFormData.description}
+                        onChange={(e) => setProductFormData({ ...productFormData, description: e.target.value })}
+                        required
+                        rows={4}
+                        data-testid="input-product-description"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="price">Price (USD)</Label>
+                        <Input
+                          id="price"
+                          type="text"
+                          value={productFormData.price}
+                          onChange={(e) => setProductFormData({ ...productFormData, price: e.target.value })}
+                          placeholder="999.00"
+                          required
+                          data-testid="input-product-price"
                         />
-                      </td>
-                      <td className="p-4 font-medium">{product.name}</td>
-                      <td className="p-4 capitalize">{product.category}</td>
-                      <td className="p-4">${product.price}</td>
-                      <td className="p-4">{product.stock}</td>
-                      <td className="p-4">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEdit(product)}
-                            data-testid={`button-edit-${product.id}`}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              if (confirm("Are you sure you want to delete this product?")) {
-                                deleteMutation.mutate(product.id);
-                              }
-                            }}
-                            data-testid={`button-delete-${product.id}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                      <div>
+                        <Label htmlFor="stock">Stock</Label>
+                        <Input
+                          id="stock"
+                          type="number"
+                          value={productFormData.stock}
+                          onChange={(e) => setProductFormData({ ...productFormData, stock: parseInt(e.target.value) })}
+                          required
+                          data-testid="input-product-stock"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="category">Category</Label>
+                        <Select
+                          value={productFormData.category}
+                          onValueChange={(value) => setProductFormData({ ...productFormData, category: value })}
+                        >
+                          <SelectTrigger data-testid="select-product-category">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="rings">Rings</SelectItem>
+                            <SelectItem value="necklaces">Necklaces</SelectItem>
+                            <SelectItem value="bracelets">Bracelets</SelectItem>
+                            <SelectItem value="earrings">Earrings</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label htmlFor="metal">Metal</Label>
+                        <Select
+                          value={productFormData.metal}
+                          onValueChange={(value) => setProductFormData({ ...productFormData, metal: value })}
+                        >
+                          <SelectTrigger data-testid="select-product-metal">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="gold">Gold</SelectItem>
+                            <SelectItem value="silver">Silver</SelectItem>
+                            <SelectItem value="rose-gold">Rose Gold</SelectItem>
+                            <SelectItem value="white-gold">White Gold</SelectItem>
+                            <SelectItem value="platinum">Platinum</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div>
+                      <Label htmlFor="imageUrl">Image URL</Label>
+                      <Input
+                        id="imageUrl"
+                        value={productFormData.imageUrl}
+                        onChange={(e) => setProductFormData({ ...productFormData, imageUrl: e.target.value })}
+                        placeholder="/generated_images/product.png"
+                        required
+                        data-testid="input-product-image"
+                      />
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Use paths like: /generated_images/your_image.png
+                      </p>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-4">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsProductDialogOpen(false)}
+                        data-testid="button-cancel"
+                      >
+                        Cancel
+                      </Button>
+                      <Button type="submit" data-testid="button-save-product">
+                        {editingProduct ? "Update Product" : "Create Product"}
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
             </div>
-          </Card>
-        )}
+
+            {productsLoading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+              </div>
+            ) : (
+              <Card>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="border-b">
+                      <tr>
+                        <th className="text-left p-4 font-semibold">Image</th>
+                        <th className="text-left p-4 font-semibold">Name</th>
+                        <th className="text-left p-4 font-semibold">Category</th>
+                        <th className="text-left p-4 font-semibold">Price</th>
+                        <th className="text-left p-4 font-semibold">Stock</th>
+                        <th className="text-right p-4 font-semibold">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {products?.map((product) => (
+                        <tr key={product.id} className="border-b last:border-0" data-testid={`row-product-${product.id}`}>
+                          <td className="p-4">
+                            <img
+                              src={product.imageUrl}
+                              alt={product.name}
+                              className="w-16 h-16 object-cover rounded"
+                            />
+                          </td>
+                          <td className="p-4 font-medium">{product.name}</td>
+                          <td className="p-4 capitalize">{product.category}</td>
+                          <td className="p-4">${product.price}</td>
+                          <td className="p-4">{product.stock}</td>
+                          <td className="p-4">
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEditProduct(product)}
+                                data-testid={`button-edit-${product.id}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => {
+                                  if (confirm("Are you sure you want to delete this product?")) {
+                                    deleteProductMutation.mutate(product.id);
+                                  }
+                                }}
+                                data-testid={`button-delete-${product.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* Categories Tab */}
+          <TabsContent value="categories">
+            <div className="mb-6 flex justify-between items-center">
+              <h2 className="text-2xl font-semibold">Categories</h2>
+              <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button onClick={resetCategoryForm} data-testid="button-add-category">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Category
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>{editingCategory ? "Edit Category" : "Add New Category"}</DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleCategorySubmit} className="space-y-4">
+                    <div>
+                      <Label htmlFor="category-name">Category Name</Label>
+                      <Input
+                        id="category-name"
+                        value={categoryFormData.name}
+                        onChange={(e) => {
+                          const name = e.target.value;
+                          setCategoryFormData((prev) => ({ 
+                            ...prev, 
+                            name,
+                            slug: slugManuallyEdited ? prev.slug : generateSlug(name)
+                          }));
+                        }}
+                        required
+                        data-testid="input-category-name"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="category-slug">Slug</Label>
+                      <Input
+                        id="category-slug"
+                        value={categoryFormData.slug}
+                        onChange={(e) => {
+                          setCategoryFormData({ ...categoryFormData, slug: e.target.value });
+                          setSlugManuallyEdited(true);
+                        }}
+                        required
+                        data-testid="input-category-slug"
+                        placeholder="e.g., rings, necklaces"
+                      />
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {editingCategory 
+                          ? "URL identifier for this category" 
+                          : "Auto-generated from name, or enter manually"}
+                      </p>
+                    </div>
+                    <div>
+                      <Label htmlFor="category-description">Description (Optional)</Label>
+                      <Textarea
+                        id="category-description"
+                        value={categoryFormData.description || ""}
+                        onChange={(e) => setCategoryFormData({ ...categoryFormData, description: e.target.value })}
+                        rows={3}
+                        data-testid="input-category-description"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2 pt-4">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsCategoryDialogOpen(false)}
+                        data-testid="button-cancel-category"
+                      >
+                        Cancel
+                      </Button>
+                      <Button type="submit" data-testid="button-save-category">
+                        {editingCategory ? "Update Category" : "Create Category"}
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            {categoriesLoading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+              </div>
+            ) : (
+              <Card>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="border-b">
+                      <tr>
+                        <th className="text-left p-4 font-semibold">Name</th>
+                        <th className="text-left p-4 font-semibold">Slug</th>
+                        <th className="text-left p-4 font-semibold">Description</th>
+                        <th className="text-right p-4 font-semibold">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {categories?.map((category) => (
+                        <tr key={category.id} className="border-b last:border-0" data-testid={`row-category-${category.id}`}>
+                          <td className="p-4 font-medium">{category.name}</td>
+                          <td className="p-4 text-muted-foreground">{category.slug}</td>
+                          <td className="p-4 text-muted-foreground">{category.description || '-'}</td>
+                          <td className="p-4">
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEditCategory(category)}
+                                data-testid={`button-edit-category-${category.id}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => {
+                                  if (confirm("Are you sure you want to delete this category?")) {
+                                    deleteCategoryMutation.mutate(category.id);
+                                  }
+                                }}
+                                data-testid={`button-delete-category-${category.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

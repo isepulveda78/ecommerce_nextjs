@@ -7,10 +7,13 @@ import {
   type InsertOrderItem,
   type User,
   type UpsertUser,
+  type Category,
+  type InsertCategory,
   users,
   products,
   orders,
   orderItems,
+  categories,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -19,6 +22,13 @@ export interface IStorage {
   // User methods - Required for Replit Auth
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Category methods
+  getCategories(): Promise<Category[]>;
+  getCategory(id: string): Promise<Category | undefined>;
+  createCategory(category: InsertCategory): Promise<Category>;
+  updateCategory(id: string, category: Partial<InsertCategory>): Promise<Category>;
+  deleteCategory(id: string): Promise<void>;
   
   // Product methods
   getProducts(): Promise<Product[]>;
@@ -143,6 +153,40 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return user;
+  }
+
+  // Category methods
+  async getCategories(): Promise<Category[]> {
+    return await db.select().from(categories);
+  }
+
+  async getCategory(id: string): Promise<Category | undefined> {
+    const [category] = await db.select().from(categories).where(eq(categories.id, id));
+    return category;
+  }
+
+  async createCategory(insertCategory: InsertCategory): Promise<Category> {
+    const [category] = await db.insert(categories).values(insertCategory).returning();
+    return category;
+  }
+
+  async updateCategory(id: string, categoryData: Partial<InsertCategory>): Promise<Category> {
+    const [category] = await db
+      .update(categories)
+      .set(categoryData)
+      .where(eq(categories.id, id))
+      .returning();
+    if (!category) {
+      throw new Error("Category not found");
+    }
+    return category;
+  }
+
+  async deleteCategory(id: string): Promise<void> {
+    const result = await db.delete(categories).where(eq(categories.id, id)).returning();
+    if (result.length === 0) {
+      throw new Error("Category not found");
+    }
   }
 
   // Product methods
