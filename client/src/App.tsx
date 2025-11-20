@@ -12,6 +12,7 @@ import ProductDetail from "@/pages/ProductDetail";
 import Checkout from "@/pages/Checkout";
 import OrderConfirmation from "@/pages/OrderConfirmation";
 import Admin from "@/pages/Admin";
+import Account from "@/pages/Account";
 import Header from "@/components/Header";
 import CartDrawer from "@/components/CartDrawer";
 import type { Product, CartItem } from "@shared/schema";
@@ -121,6 +122,7 @@ function Router() {
         />
         <Route path="/order-confirmation/:id" component={OrderConfirmation} />
         <Route path="/admin" component={Admin} />
+        <Route path="/account" component={Account} />
         <Route component={NotFound} />
       </Switch>
     </>

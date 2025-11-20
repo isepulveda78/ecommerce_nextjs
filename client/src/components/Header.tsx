@@ -57,6 +57,15 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
             ))}
             {isAuthenticated ? (
               <>
+                <Link href="/account">
+                  <Button
+                    variant="ghost"
+                    className={location === "/account" ? "bg-accent" : ""}
+                    data-testid="link-account"
+                  >
+                    Account
+                  </Button>
+                </Link>
                 <Link href="/admin">
                   <Button
                     variant="ghost"
@@ -126,6 +135,16 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
               ))}
               {isAuthenticated ? (
                 <>
+                  <Link href="/account">
+                    <Button
+                      variant="ghost"
+                      className={`w-full justify-start ${location === "/account" ? "bg-accent" : ""}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      data-testid="mobile-link-account"
+                    >
+                      Account
+                    </Button>
+                  </Link>
                   <Link href="/admin">
                     <Button
                       variant="ghost"

@@ -8,7 +8,7 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: "2023-10-16",
+      apiVersion: "2025-10-29.clover",
     })
   : null;
 
@@ -127,10 +127,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create order
-  app.post("/api/orders", async (req, res) => {
+  app.post("/api/orders", async (req: any, res) => {
     try {
+      // Get user ID if authenticated
+      const userId = req.user?.claims?.sub || null;
+      
       // Validate order data
       const orderData = insertOrderSchema.parse({
+        userId,
         customerName: req.body.customerName,
         customerEmail: req.body.customerEmail,
         customerPhone: req.body.customerPhone,
@@ -188,6 +192,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(orderItems);
     } catch (error: any) {
       res.status(500).json({ message: "Error fetching order items: " + error.message });
+    }
+  });
+
+  // Get user orders (Protected)
+  app.get("/api/user/orders", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const orders = await storage.getOrdersByUserId(userId);
+      res.json(orders);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching orders: " + error.message });
     }
   });
 

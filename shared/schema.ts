@@ -50,6 +50,7 @@ export type Product = typeof products.$inferSelect;
 // Orders table
 export const orders = pgTable("orders", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id"), // Link to authenticated user (nullable for guest checkout)
   customerName: text("customer_name").notNull(),
   customerEmail: text("customer_email").notNull(),
   customerPhone: text("customer_phone").notNull(),
@@ -67,6 +68,8 @@ export const insertOrderSchema = createInsertSchema(orders).omit({
   id: true,
   createdAt: true,
   status: true,
+}).extend({
+  userId: z.string().nullable().optional(),
 });
 
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
