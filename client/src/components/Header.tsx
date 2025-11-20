@@ -1,4 +1,4 @@
-import { ShoppingCart, Menu, X } from "lucide-react";
+import { ShoppingCart, Menu, X, User } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -57,15 +57,6 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
             ))}
             {isAuthenticated ? (
               <>
-                <Link href="/account">
-                  <Button
-                    variant="ghost"
-                    className={location === "/account" ? "bg-accent" : ""}
-                    data-testid="link-account"
-                  >
-                    Account
-                  </Button>
-                </Link>
                 <Link href="/admin">
                   <Button
                     variant="ghost"
@@ -97,24 +88,37 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
             )}
           </nav>
 
-          {/* Cart Button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative"
-            onClick={onCartClick}
-            data-testid="button-cart"
-          >
-            <ShoppingCart className="h-5 w-5" />
-            {cartItemCount > 0 && (
-              <span
-                className="absolute -top-1 -right-1 h-5 w-5 min-w-5 min-h-5 flex items-center justify-center bg-primary text-primary-foreground text-[10px] leading-none rounded-full font-medium"
-                data-testid="badge-cart-count"
-              >
-                {cartItemCount}
-              </span>
+          {/* Account & Cart Icons */}
+          <div className="flex items-center gap-2">
+            {isAuthenticated && (
+              <Link href="/account">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-testid="button-account"
+                >
+                  <User className="h-5 w-5" />
+                </Button>
+              </Link>
             )}
-          </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              onClick={onCartClick}
+              data-testid="button-cart"
+            >
+              <ShoppingCart className="h-5 w-5" />
+              {cartItemCount > 0 && (
+                <span
+                  className="absolute -top-1 -right-1 h-5 w-5 min-w-5 min-h-5 flex items-center justify-center bg-primary text-primary-foreground text-[10px] leading-none rounded-full font-medium"
+                  data-testid="badge-cart-count"
+                >
+                  {cartItemCount}
+                </span>
+              )}
+            </Button>
+          </div>
         </div>
 
         {/* Mobile Navigation */}
