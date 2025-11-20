@@ -14,6 +14,7 @@ import OrderConfirmation from "@/pages/OrderConfirmation";
 import Admin from "@/pages/Admin";
 import Account from "@/pages/Account";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import type { Product, CartItem } from "@shared/schema";
 
@@ -97,7 +98,7 @@ function Router() {
   const cartItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <>
+    <div className="flex flex-col min-h-screen">
       <Header cartItemCount={cartItemCount} onCartClick={() => setIsCartOpen(true)} />
       <CartDrawer
         isOpen={isCartOpen}
@@ -106,26 +107,29 @@ function Router() {
         onUpdateQuantity={updateQuantity}
         onRemoveItem={removeItem}
       />
-      <Switch>
-        <Route path="/" component={() => <Home onAddToCart={addToCart} />} />
-        <Route path="/shop" component={() => <Shop onAddToCart={addToCart} />} />
-        <Route 
-          path="/category/:category" 
-          component={({ params }) => (
-            <Shop onAddToCart={addToCart} initialCategory={params.category} />
-          )} 
-        />
-        <Route path="/product/:id" component={() => <ProductDetail onAddToCart={addToCart} />} />
-        <Route 
-          path="/checkout" 
-          component={() => <Checkout cartItems={cartItems} onOrderComplete={handleOrderComplete} />} 
-        />
-        <Route path="/order-confirmation/:id" component={OrderConfirmation} />
-        <Route path="/admin" component={Admin} />
-        <Route path="/account" component={Account} />
-        <Route component={NotFound} />
-      </Switch>
-    </>
+      <main className="flex-1">
+        <Switch>
+          <Route path="/" component={() => <Home onAddToCart={addToCart} />} />
+          <Route path="/shop" component={() => <Shop onAddToCart={addToCart} />} />
+          <Route 
+            path="/category/:category" 
+            component={({ params }) => (
+              <Shop onAddToCart={addToCart} initialCategory={params.category} />
+            )} 
+          />
+          <Route path="/product/:id" component={() => <ProductDetail onAddToCart={addToCart} />} />
+          <Route 
+            path="/checkout" 
+            component={() => <Checkout cartItems={cartItems} onOrderComplete={handleOrderComplete} />} 
+          />
+          <Route path="/order-confirmation/:id" component={OrderConfirmation} />
+          <Route path="/admin" component={Admin} />
+          <Route path="/account" component={Account} />
+          <Route component={NotFound} />
+        </Switch>
+      </main>
+      <Footer />
+    </div>
   );
 }
 
