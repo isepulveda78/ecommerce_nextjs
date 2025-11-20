@@ -16,10 +16,6 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
   const navLinks = [
     { path: "/", label: "Home" },
     { path: "/shop", label: "Shop All" },
-    { path: "/category/rings", label: "Rings" },
-    { path: "/category/necklaces", label: "Necklaces" },
-    { path: "/category/bracelets", label: "Bracelets" },
-    { path: "/category/earrings", label: "Earrings" },
   ];
 
   return (
@@ -57,6 +53,16 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
                 </Button>
               </Link>
             ))}
+            <a href="/api/login">
+              <Button variant="ghost" data-testid="link-login">
+                Login
+              </Button>
+            </a>
+            <a href="/api/login">
+              <Button variant="ghost" data-testid="link-sign-up">
+                Sign Up
+              </Button>
+            </a>
           </nav>
 
           {/* Cart Button */}
@@ -95,6 +101,26 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
                   </Button>
                 </Link>
               ))}
+              <a href="/api/login">
+                <Button 
+                  variant="ghost" 
+                  className="w-full justify-start"
+                  onClick={() => setMobileMenuOpen(false)}
+                  data-testid="mobile-link-login"
+                >
+                  Login
+                </Button>
+              </a>
+              <a href="/api/login">
+                <Button 
+                  variant="ghost" 
+                  className="w-full justify-start"
+                  onClick={() => setMobileMenuOpen(false)}
+                  data-testid="mobile-link-sign-up"
+                >
+                  Sign Up
+                </Button>
+              </a>
             </div>
           </nav>
         )}
