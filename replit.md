@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a premium e-commerce platform for a local jewelry shop called "Elegance Jewelry". The application allows customers to browse handcrafted jewelry collections (rings, necklaces, bracelets, earrings), filter by category and metal type, add items to cart, and complete purchases using Stripe payment integration. The design emphasizes luxury aesthetics with generous whitespace, photography-first content, and a mobile-optimized experience inspired by high-end jewelry retailers.
+This is a premium e-commerce platform for a local jewelry shop called "Elegance Jewelry". The application allows customers to browse handcrafted jewelry collections (rings, necklaces, bracelets, earrings), filter by category and metal type, add items to cart, and complete purchases using Stripe payment integration. Authenticated users can view their profile information and order history through a dedicated account page. The design emphasizes luxury aesthetics with generous whitespace, photography-first content, and a mobile-optimized experience inspired by high-end jewelry retailers.
 
 ## User Preferences
 
@@ -54,8 +54,9 @@ Preferred communication style: Simple, everyday language.
 - Database schema defined using Drizzle ORM for PostgreSQL (configured but not yet actively used)
 
 **Database Schema (Drizzle ORM)**
+- Users table: id, email, firstName, lastName, profileImageUrl, timestamps (managed by Replit Auth)
 - Products table: id, name, description, price, category, metal, imageUrl, stock
-- Orders table: customer info, shipping address, total, status, Stripe payment intent ID, timestamps
+- Orders table: userId (nullable for guest checkout), customer info, shipping address, total, status, Stripe payment intent ID, timestamps
 - Order Items table: linking orders to products with quantities
 - UUID primary keys with auto-generation
 - Decimal precision for monetary values
@@ -63,11 +64,12 @@ Preferred communication style: Simple, everyday language.
 ### Payment Processing
 
 **Stripe Integration**
-- Stripe API (version 2023-10-16) for payment processing
+- Stripe API (version 2025-10-29.clover) for payment processing
 - Payment Intent creation on server-side
 - React Stripe.js and Stripe Elements for secure client-side payment form
 - Environment variable configuration for public/secret keys
 - Webhook-ready architecture for payment confirmation (stripe_payment_intent_id stored in orders)
+- Orders automatically linked to authenticated users via userId field
 
 ### Design System
 
@@ -123,6 +125,16 @@ Preferred communication style: Simple, everyday language.
 - Stripe Payment Element integration
 - Order confirmation page with order details
 - Email validation and required field validation using Zod schemas
+
+**Customer Account**
+- Dedicated account page at `/account` route for authenticated users
+- Profile information display (email, name)
+- Order history with detailed order information
+- Orders sorted by creation date (newest first)
+- Each order shows: order ID, status badge, total amount, customer details, shipping address
+- Loading skeleton states while auth and orders are being fetched
+- Authentication guard redirects unauthenticated users to login
+- Account link appears in navigation when user is authenticated
 
 ## External Dependencies
 
