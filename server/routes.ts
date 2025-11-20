@@ -124,6 +124,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all categories (Public)
+  app.get("/api/categories", async (req, res) => {
+    try {
+      const categories = await storage.getCategories();
+      res.json(categories);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching categories: " + error.message });
+    }
+  });
+
   // Get all products with filtering and pagination (Public)
   app.get("/api/products", async (req, res) => {
     try {

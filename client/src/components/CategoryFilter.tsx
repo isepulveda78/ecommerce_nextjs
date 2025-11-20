@@ -27,7 +27,7 @@ export default function CategoryFilter({
   onMetalChange,
 }: CategoryFilterProps) {
   const { data: dbCategories } = useQuery<Category[]>({
-    queryKey: ["/api/admin/categories"],
+    queryKey: ["/api/categories"],
   });
 
   const categories = [
