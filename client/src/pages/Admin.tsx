@@ -48,6 +48,7 @@ export default function Admin() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedMetal, setSelectedMetal] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Category state
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
@@ -73,15 +74,21 @@ export default function Admin() {
     }
   }, [isAuthenticated, authLoading, toast]);
 
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCategory, selectedMetal, searchQuery]);
+
   // Fetch products and categories
   const { data: productsResult, isLoading: productsLoading } = useQuery({
-    queryKey: ["/api/products", selectedCategory, selectedMetal, searchQuery],
+    queryKey: ["/api/products", selectedCategory, selectedMetal, searchQuery, currentPage],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedCategory !== "all") params.append("category", selectedCategory);
       if (selectedMetal !== "all") params.append("metal", selectedMetal);
       if (searchQuery) params.append("search", searchQuery);
-      params.append("limit", "1000");
+      params.append("page", currentPage.toString());
+      params.append("limit", "12");
 
       const response = await fetch(`/api/products?${params.toString()}`);
       if (!response.ok) throw new Error("Failed to fetch products");
@@ -91,6 +98,14 @@ export default function Admin() {
 
   const products = productsResult?.products || [];
   const totalProducts = productsResult?.total || 0;
+  const totalPages = productsResult?.totalPages || 1;
+
+  // Clamp current page to valid range when total pages changes
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [totalPages, currentPage]);
 
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ["/api/admin/categories"],
@@ -648,6 +663,39 @@ export default function Admin() {
                   </table>
                 </div>
               </Card>
+            )}
+
+            {/* Pagination Controls */}
+            {!productsLoading && products.length > 0 && totalPages > 1 && (
+              <div className="flex justify-center gap-2 mt-6">
+                <Button
+                  variant="outline"
+                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  data-testid="button-prev-page"
+                >
+                  Previous
+                </Button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <Button
+                    key={page}
+                    variant={currentPage === page ? "default" : "outline"}
+                    size="icon"
+                    onClick={() => setCurrentPage(page)}
+                    data-testid={`button-page-${page}`}
+                  >
+                    {page}
+                  </Button>
+                ))}
+                <Button
+                  variant="outline"
+                  onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  data-testid="button-next-page"
+                >
+                  Next
+                </Button>
+              </div>
             )}
           </TabsContent>
 
