@@ -69,9 +69,16 @@ export default function Admin() {
   }, [isAuthenticated, authLoading, toast]);
 
   // Fetch products and categories
-  const { data: products, isLoading: productsLoading } = useQuery<Product[]>({
+  const { data: productsResult, isLoading: productsLoading } = useQuery({
     queryKey: ["/api/products"],
+    queryFn: async () => {
+      const response = await fetch("/api/products?limit=1000");
+      if (!response.ok) throw new Error("Failed to fetch products");
+      return response.json();
+    },
   });
+
+  const products = productsResult?.products || [];
 
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ["/api/admin/categories"],
@@ -498,7 +505,7 @@ export default function Admin() {
                       </tr>
                     </thead>
                     <tbody>
-                      {products?.map((product) => (
+                      {products?.map((product: Product) => (
                         <tr key={product.id} className="border-b last:border-0" data-testid={`row-product-${product.id}`}>
                           <td className="p-4">
                             <img

@@ -9,12 +9,24 @@ interface HomeProps {
   onAddToCart: (product: Product) => void;
 }
 
+interface ProductsResult {
+  products: Product[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
 export default function Home({ onAddToCart }: HomeProps) {
-  const { data: products, isLoading } = useQuery<Product[]>({
+  const { data, isLoading } = useQuery<ProductsResult>({
     queryKey: ["/api/products"],
+    queryFn: async () => {
+      const response = await fetch("/api/products?limit=4");
+      if (!response.ok) throw new Error("Failed to fetch products");
+      return response.json();
+    },
   });
 
-  const featuredProducts = products?.slice(0, 4) || [];
+  const featuredProducts = data?.products || [];
 
   return (
     <div>
