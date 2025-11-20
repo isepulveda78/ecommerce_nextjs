@@ -98,12 +98,12 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
           >
             <ShoppingCart className="h-5 w-5" />
             {cartItemCount > 0 && (
-              <Badge
-                className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-[10px] leading-none rounded-full"
+              <span
+                className="absolute -top-1 -right-1 h-5 w-5 min-w-5 min-h-5 flex items-center justify-center bg-primary text-primary-foreground text-[10px] leading-none rounded-full font-medium"
                 data-testid="badge-cart-count"
               >
                 {cartItemCount}
-              </Badge>
+              </span>
             )}
           </Button>
         </div>
