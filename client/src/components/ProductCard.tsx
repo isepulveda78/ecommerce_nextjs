@@ -53,7 +53,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
           </h3>
         </Link>
         <p className="text-sm text-muted-foreground mb-3">{formatMetal(product.metal)}</p>
-        <p className="text-xl font-semibold mb-4" data-testid={`text-product-price-${product.id}`}>
+        <p className="text-xl font-semibold mb-4 text-center" data-testid={`text-product-price-${product.id}`}>
           {formatPrice(product.price)}
         </p>
         <div className="flex justify-center">
