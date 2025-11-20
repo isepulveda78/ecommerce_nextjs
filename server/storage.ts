@@ -5,14 +5,27 @@ import {
   type InsertOrder,
   type OrderItem,
   type InsertOrderItem,
+  type User,
+  type UpsertUser,
+  users,
+  products,
+  orders,
+  orderItems,
 } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
+  // User methods - Required for Replit Auth
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
   // Product methods
   getProducts(): Promise<Product[]>;
   getProduct(id: string): Promise<Product | undefined>;
   createProduct(product: InsertProduct): Promise<Product>;
+  updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
+  deleteProduct(id: string): Promise<void>;
   
   // Order methods
   getOrder(id: string): Promise<Order | undefined>;
@@ -24,20 +37,8 @@ export interface IStorage {
   createOrderItem(orderItem: InsertOrderItem): Promise<OrderItem>;
 }
 
-export class MemStorage implements IStorage {
-  private products: Map<string, Product>;
-  private orders: Map<string, Order>;
-  private orderItems: Map<string, OrderItem>;
-
-  constructor() {
-    this.products = new Map();
-    this.orders = new Map();
-    this.orderItems = new Map();
-    this.initializeSampleProducts();
-  }
-
-  private initializeSampleProducts() {
-    const sampleProducts: InsertProduct[] = [
+// Sample products for seeding
+const sampleProducts: InsertProduct[] = [
       {
         name: "Classic Diamond Solitaire",
         description: "A timeless diamond solitaire engagement ring featuring a brilliant-cut diamond set in white gold. Perfect for celebrating your special moment with elegance and sophistication.",
@@ -119,44 +120,69 @@ export class MemStorage implements IStorage {
         imageUrl: "/generated_images/Stained_glass_earrings_product_21d5118c.png",
         stock: 7,
       },
-    ];
+];
 
-    sampleProducts.forEach((product) => {
-      const id = randomUUID();
-      this.products.set(id, { ...product, id });
-    });
+export class DatabaseStorage implements IStorage {
+  // User methods - Required for Replit Auth
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
   }
 
   // Product methods
   async getProducts(): Promise<Product[]> {
-    return Array.from(this.products.values());
+    return await db.select().from(products);
   }
 
   async getProduct(id: string): Promise<Product | undefined> {
-    return this.products.get(id);
+    const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product;
   }
 
   async createProduct(insertProduct: InsertProduct): Promise<Product> {
-    const id = randomUUID();
-    const product: Product = { ...insertProduct, id };
-    this.products.set(id, product);
+    const [product] = await db.insert(products).values(insertProduct).returning();
     return product;
+  }
+
+  async updateProduct(id: string, productData: Partial<InsertProduct>): Promise<Product> {
+    const [product] = await db
+      .update(products)
+      .set(productData)
+      .where(eq(products.id, id))
+      .returning();
+    if (!product) {
+      throw new Error("Product not found");
+    }
+    return product;
+  }
+
+  async deleteProduct(id: string): Promise<void> {
+    await db.delete(products).where(eq(products.id, id));
   }
 
   // Order methods
   async getOrder(id: string): Promise<Order | undefined> {
-    return this.orders.get(id);
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+    return order;
   }
 
   async createOrder(insertOrder: InsertOrder): Promise<Order> {
-    const id = randomUUID();
-    const order: Order = {
-      ...insertOrder,
-      id,
-      status: "pending",
-      createdAt: new Date(),
-    };
-    this.orders.set(id, order);
+    const [order] = await db.insert(orders).values(insertOrder).returning();
     return order;
   }
 
@@ -164,28 +190,36 @@ export class MemStorage implements IStorage {
     orderId: string,
     stripePaymentIntentId: string
   ): Promise<Order> {
-    const order = this.orders.get(orderId);
+    const [order] = await db
+      .update(orders)
+      .set({ stripePaymentIntentId })
+      .where(eq(orders.id, orderId))
+      .returning();
     if (!order) {
       throw new Error("Order not found");
     }
-    const updatedOrder = { ...order, stripePaymentIntentId };
-    this.orders.set(orderId, updatedOrder);
-    return updatedOrder;
+    return order;
   }
 
   // Order item methods
   async getOrderItems(orderId: string): Promise<OrderItem[]> {
-    return Array.from(this.orderItems.values()).filter(
-      (item) => item.orderId === orderId
-    );
+    return await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
   }
 
   async createOrderItem(insertOrderItem: InsertOrderItem): Promise<OrderItem> {
-    const id = randomUUID();
-    const orderItem: OrderItem = { ...insertOrderItem, id };
-    this.orderItems.set(id, orderItem);
+    const [orderItem] = await db.insert(orderItems).values(insertOrderItem).returning();
     return orderItem;
+  }
+
+  // Initialize sample products if database is empty
+  async seedProducts() {
+    const existingProducts = await this.getProducts();
+    if (existingProducts.length === 0) {
+      for (const product of sampleProducts) {
+        await this.createProduct(product);
+      }
+    }
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
