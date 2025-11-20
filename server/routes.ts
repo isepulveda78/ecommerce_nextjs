@@ -1,10 +1,26 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import Stripe from "stripe";
+import multer from "multer";
 import { storage } from "./storage";
 import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB max
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    if (allowedMimes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only JPEG, PNG, GIF, and WebP images are allowed.'));
+    }
+  },
+});
 
 const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -79,6 +95,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Category not found" });
       }
       res.status(500).json({ message: "Error deleting category: " + error.message });
+    }
+  });
+
+  // Image Upload (Protected)
+  app.post("/api/admin/upload-image", isAuthenticated, (req, res, next) => {
+    upload.single('image')(req, res, (err) => {
+      if (err) {
+        if (err instanceof multer.MulterError) {
+          if (err.code === 'LIMIT_FILE_SIZE') {
+            return res.status(400).json({ message: "File size exceeds 10MB limit" });
+          }
+          return res.status(400).json({ message: `Upload error: ${err.message}` });
+        }
+        return res.status(400).json({ message: err.message || "File upload failed" });
+      }
+      next();
+    });
+  }, async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+
+      const apiKey = process.env.IMGBB_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ message: "ImgBB API key not configured" });
+      }
+
+      const base64Image = req.file.buffer.toString('base64');
+      
+      const formData = new URLSearchParams();
+      formData.append('key', apiKey);
+      formData.append('image', base64Image);
+
+      const response = await fetch('https://api.imgbb.com/1/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        const errorMsg = data.error?.message || "Failed to upload image to ImgBB";
+        console.error("ImgBB upload error:", data);
+        return res.status(500).json({ message: errorMsg });
+      }
+
+      res.json({ url: data.data.url });
+    } catch (error: any) {
+      console.error("Image upload error:", error);
+      res.status(500).json({ message: error.message || "Failed to upload image" });
     }
   });
 

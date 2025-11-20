@@ -159,6 +159,14 @@ Preferred communication style: Simple, everyday language.
 - Smart slug handling: Preserves existing slugs when editing, auto-generates for new categories
 - Dynamic category dropdown: Product form dynamically populates categories from database
 - Categories stored by slug, displayed by name throughout the application
+- Image Upload: ImgBB integration for hosting product images
+  - Upload button in product form (create/edit)
+  - Client-side validation: File type (image/* only) and size (10MB max)
+  - Server-side validation: Mimetype check and 10MB file size limit via multer
+  - Progress indicator during upload with loading state
+  - Toast notifications for upload success/errors with descriptive messages
+  - Automatic URL population in image field upon successful upload
+  - Fallback to manual URL entry for flexibility
 
 ## External Dependencies
 
@@ -169,6 +177,14 @@ Preferred communication style: Simple, everyday language.
 - Requires `STRIPE_SECRET_KEY` environment variable for server
 - Requires `VITE_STRIPE_PUBLIC_KEY` environment variable for client
 - Used for creating payment intents and processing credit card payments
+
+**ImgBB**
+- Image hosting service for product images
+- Requires `IMGBB_API_KEY` secret for server-side uploads
+- Accepts images via base64 encoding
+- Returns hosted image URLs for storage in product database
+- 10MB file size limit enforced on upload endpoint
+- Supports JPEG, PNG, GIF, and WebP formats
 
 **Database**
 - PostgreSQL (via Neon serverless driver)

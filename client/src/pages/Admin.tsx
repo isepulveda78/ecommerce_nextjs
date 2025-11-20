@@ -49,6 +49,9 @@ export default function Admin() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedMetal, setSelectedMetal] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
+  
+  // Image upload state
+  const [isUploading, setIsUploading] = useState(false);
 
   // Category state
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
@@ -362,6 +365,54 @@ export default function Admin() {
     return name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
   };
 
+  // Image upload handler
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "Image must be less than 10MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await apiRequest("POST", "/api/admin/upload-image", formData);
+
+      setProductFormData({ ...productFormData, imageUrl: response.url });
+      toast({
+        title: "Image uploaded successfully!",
+        description: "The image URL has been set",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
+    }
+  };
+
   if (authLoading) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
@@ -492,13 +543,36 @@ export default function Admin() {
                         id="imageUrl"
                         value={productFormData.imageUrl}
                         onChange={(e) => setProductFormData({ ...productFormData, imageUrl: e.target.value })}
-                        placeholder="/generated_images/product.png"
+                        placeholder="https://i.ibb.co/..."
                         required
                         data-testid="input-product-image"
                       />
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Use paths like: /generated_images/your_image.png
-                      </p>
+                      <div className="mt-3 flex items-center gap-3">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          disabled={isUploading}
+                          className="hidden"
+                          id="image-upload"
+                        />
+                        <label htmlFor="image-upload">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isUploading}
+                            asChild
+                            data-testid="button-upload-image"
+                          >
+                            <span>
+                              {isUploading ? "Uploading..." : "Upload Image"}
+                            </span>
+                          </Button>
+                        </label>
+                        <p className="text-sm text-muted-foreground">
+                          {isUploading ? "Uploading to ImgBB..." : "Or paste URL directly above"}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex justify-end gap-2 pt-4">
                       <Button

@@ -16,11 +16,11 @@ export default function Footer() {
 
           {/* Links */}
           <nav className="flex flex-wrap justify-center gap-6 text-sm text-muted-foreground">
-            <Link href="/shop">
-              <a className="hover:text-foreground transition-colors">Shop All</a>
+            <Link href="/shop" className="hover:text-foreground transition-colors">
+              Shop All
             </Link>
-            <Link href="/account">
-              <a className="hover:text-foreground transition-colors">Account</a>
+            <Link href="/account" className="hover:text-foreground transition-colors">
+              Account
             </Link>
           </nav>
         </div>
