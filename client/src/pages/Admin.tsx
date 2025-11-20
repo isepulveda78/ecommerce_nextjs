@@ -38,7 +38,7 @@ export default function Admin() {
     name: "",
     description: "",
     price: "",
-    category: "rings",
+    category: "",
     metal: "gold",
     imageUrl: "",
     stock: 10,
@@ -261,7 +261,7 @@ export default function Admin() {
       name: "",
       description: "",
       price: "",
-      category: "rings",
+      category: "",
       metal: "gold",
       imageUrl: "",
       stock: 10,
@@ -417,13 +417,14 @@ export default function Admin() {
                           onValueChange={(value) => setProductFormData({ ...productFormData, category: value })}
                         >
                           <SelectTrigger data-testid="select-product-category">
-                            <SelectValue />
+                            <SelectValue placeholder="Select category" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="rings">Rings</SelectItem>
-                            <SelectItem value="necklaces">Necklaces</SelectItem>
-                            <SelectItem value="bracelets">Bracelets</SelectItem>
-                            <SelectItem value="earrings">Earrings</SelectItem>
+                            {categories?.map((category) => (
+                              <SelectItem key={category.id} value={category.slug}>
+                                {category.name}
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       </div>

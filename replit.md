@@ -55,7 +55,8 @@ Preferred communication style: Simple, everyday language.
 
 **Database Schema (Drizzle ORM)**
 - Users table: id, email, firstName, lastName, profileImageUrl, timestamps (managed by Replit Auth)
-- Products table: id, name, description, price, category, metal, imageUrl, stock
+- Categories table: id, name, slug (URL-friendly identifier), description (optional), createdAt
+- Products table: id, name, description, price, category (references category slug), metal, imageUrl, stock
 - Orders table: userId (nullable for guest checkout), customer info, shipping address, total, status, Stripe payment intent ID, timestamps
 - Order Items table: linking orders to products with quantities
 - UUID primary keys with auto-generation
@@ -135,6 +136,16 @@ Preferred communication style: Simple, everyday language.
 - Loading skeleton states while auth and orders are being fetched
 - Authentication guard redirects unauthenticated users to login
 - Account link appears in navigation when user is authenticated
+
+**Admin Panel**
+- Protected admin panel at `/admin` route (requires authentication)
+- Tabbed interface with Products and Categories sections
+- Product Management: Create, edit, delete products with full CRUD operations
+- Category Management: Create, edit, delete product categories
+- Category slug auto-generation: Automatically creates URL-friendly slugs from category names
+- Smart slug handling: Preserves existing slugs when editing, auto-generates for new categories
+- Dynamic category dropdown: Product form dynamically populates categories from database
+- Categories stored by slug, displayed by name throughout the application
 
 ## External Dependencies
 
