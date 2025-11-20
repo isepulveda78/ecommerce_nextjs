@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 
 interface HeaderProps {
   cartItemCount: number;
@@ -12,6 +13,7 @@ interface HeaderProps {
 export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isAuthenticated } = useAuth();
 
   const navLinks = [
     { path: "/", label: "Home" },
@@ -53,16 +55,37 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
                 </Button>
               </Link>
             ))}
-            <a href="/api/login">
-              <Button variant="ghost" data-testid="link-login">
-                Login
-              </Button>
-            </a>
-            <a href="/api/login">
-              <Button variant="ghost" data-testid="link-sign-up">
-                Sign Up
-              </Button>
-            </a>
+            {isAuthenticated ? (
+              <>
+                <Link href="/admin">
+                  <Button
+                    variant="ghost"
+                    className={location === "/admin" ? "bg-accent" : ""}
+                    data-testid="link-admin"
+                  >
+                    Admin
+                  </Button>
+                </Link>
+                <a href="/api/logout">
+                  <Button variant="ghost" data-testid="link-logout">
+                    Logout
+                  </Button>
+                </a>
+              </>
+            ) : (
+              <>
+                <a href="/api/login">
+                  <Button variant="ghost" data-testid="link-login">
+                    Login
+                  </Button>
+                </a>
+                <a href="/api/login">
+                  <Button variant="ghost" data-testid="link-sign-up">
+                    Sign Up
+                  </Button>
+                </a>
+              </>
+            )}
           </nav>
 
           {/* Cart Button */}
@@ -101,26 +124,53 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
                   </Button>
                 </Link>
               ))}
-              <a href="/api/login">
-                <Button 
-                  variant="ghost" 
-                  className="w-full justify-start"
-                  onClick={() => setMobileMenuOpen(false)}
-                  data-testid="mobile-link-login"
-                >
-                  Login
-                </Button>
-              </a>
-              <a href="/api/login">
-                <Button 
-                  variant="ghost" 
-                  className="w-full justify-start"
-                  onClick={() => setMobileMenuOpen(false)}
-                  data-testid="mobile-link-sign-up"
-                >
-                  Sign Up
-                </Button>
-              </a>
+              {isAuthenticated ? (
+                <>
+                  <Link href="/admin">
+                    <Button
+                      variant="ghost"
+                      className={`w-full justify-start ${location === "/admin" ? "bg-accent" : ""}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      data-testid="mobile-link-admin"
+                    >
+                      Admin
+                    </Button>
+                  </Link>
+                  <a href="/api/logout">
+                    <Button 
+                      variant="ghost" 
+                      className="w-full justify-start"
+                      onClick={() => setMobileMenuOpen(false)}
+                      data-testid="mobile-link-logout"
+                    >
+                      Logout
+                    </Button>
+                  </a>
+                </>
+              ) : (
+                <>
+                  <a href="/api/login">
+                    <Button 
+                      variant="ghost" 
+                      className="w-full justify-start"
+                      onClick={() => setMobileMenuOpen(false)}
+                      data-testid="mobile-link-login"
+                    >
+                      Login
+                    </Button>
+                  </a>
+                  <a href="/api/login">
+                    <Button 
+                      variant="ghost" 
+                      className="w-full justify-start"
+                      onClick={() => setMobileMenuOpen(false)}
+                      data-testid="mobile-link-sign-up"
+                    >
+                      Sign Up
+                    </Button>
+                  </a>
+                </>
+              )}
             </div>
           </nav>
         )}
