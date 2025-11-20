@@ -54,6 +54,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Invalid product data", errors: error.errors });
       }
+      if (error.message === "Product not found") {
+        return res.status(404).json({ message: "Product not found" });
+      }
       res.status(500).json({ message: "Error updating product: " + error.message });
     }
   });
@@ -63,6 +66,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.deleteProduct(req.params.id);
       res.json({ message: "Product deleted successfully" });
     } catch (error: any) {
+      if (error.message === "Product not found") {
+        return res.status(404).json({ message: "Product not found" });
+      }
       res.status(500).json({ message: "Error deleting product: " + error.message });
     }
   });

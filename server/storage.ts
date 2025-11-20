@@ -172,7 +172,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteProduct(id: string): Promise<void> {
-    await db.delete(products).where(eq(products.id, id));
+    const result = await db.delete(products).where(eq(products.id, id)).returning();
+    if (result.length === 0) {
+      throw new Error("Product not found");
+    }
   }
 
   // Order methods
