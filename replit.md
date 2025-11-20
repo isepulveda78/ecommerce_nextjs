@@ -109,10 +109,16 @@ Preferred communication style: Simple, everyday language.
 ### Key Features
 
 **Product Catalog**
-- Category-based filtering (all, rings, necklaces, bracelets, earrings)
+- Server-side filtering with category, metal type, search query, and price range support
+- Dynamic category loading from database (categories managed through admin panel)
 - Metal type filtering (gold, silver, rose-gold, white-gold, platinum)
+- Full-text search across product names and descriptions
+- Server-side pagination with configurable page size (default 12 items per page)
+- Pagination controls with page numbers and prev/next buttons
 - Product detail pages with full descriptions
 - Stock level indicators (low stock warnings, sold out badges)
+- Filter combinations: Multiple filters can be applied simultaneously
+- Real-time product count updates based on active filters
 
 **Shopping Cart**
 - Side drawer implementation with Sheet component
