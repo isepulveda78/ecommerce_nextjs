@@ -16,7 +16,27 @@ import {
   categories,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, gte, lte, or, like, sql } from "drizzle-orm";
+
+export interface ProductFilters {
+  category?: string;
+  metal?: string;
+  search?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
+export interface Pagination {
+  page: number;
+  limit: number;
+}
+
+export interface ProductsResult {
+  products: Product[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
 
 export interface IStorage {
   // User methods - Required for Replit Auth
@@ -31,7 +51,7 @@ export interface IStorage {
   deleteCategory(id: string): Promise<void>;
   
   // Product methods
-  getProducts(): Promise<Product[]>;
+  getProducts(filters?: ProductFilters, pagination?: Pagination): Promise<ProductsResult>;
   getProduct(id: string): Promise<Product | undefined>;
   createProduct(product: InsertProduct): Promise<Product>;
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
@@ -190,8 +210,65 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Product methods
-  async getProducts(): Promise<Product[]> {
-    return await db.select().from(products);
+  async getProducts(filters?: ProductFilters, pagination?: Pagination): Promise<ProductsResult> {
+    const page = pagination?.page || 1;
+    const limit = pagination?.limit || 12;
+    const offset = (page - 1) * limit;
+
+    // Build WHERE conditions
+    const conditions = [];
+    
+    if (filters?.category && filters.category !== 'all') {
+      conditions.push(eq(products.category, filters.category));
+    }
+    
+    if (filters?.metal && filters.metal !== 'all') {
+      conditions.push(eq(products.metal, filters.metal));
+    }
+    
+    if (filters?.search) {
+      conditions.push(
+        or(
+          like(products.name, `%${filters.search}%`),
+          like(products.description, `%${filters.search}%`)
+        )
+      );
+    }
+    
+    if (filters?.minPrice !== undefined) {
+      conditions.push(gte(sql`CAST(${products.price} AS DECIMAL)`, filters.minPrice.toString()));
+    }
+    
+    if (filters?.maxPrice !== undefined) {
+      conditions.push(lte(sql`CAST(${products.price} AS DECIMAL)`, filters.maxPrice.toString()));
+    }
+
+    // Build the query
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    // Get total count
+    const [countResult] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(products)
+      .where(whereClause);
+    
+    const total = Number(countResult.count);
+    const totalPages = Math.ceil(total / limit);
+
+    // Get paginated products
+    const productsList = await db
+      .select()
+      .from(products)
+      .where(whereClause)
+      .limit(limit)
+      .offset(offset);
+
+    return {
+      products: productsList,
+      total,
+      page,
+      totalPages,
+    };
   }
 
   async getProduct(id: string): Promise<Product | undefined> {
@@ -265,8 +342,8 @@ export class DatabaseStorage implements IStorage {
 
   // Initialize sample products if database is empty
   async seedProducts() {
-    const existingProducts = await this.getProducts();
-    if (existingProducts.length === 0) {
+    const { total } = await this.getProducts();
+    if (total === 0) {
       for (const product of sampleProducts) {
         await this.createProduct(product);
       }

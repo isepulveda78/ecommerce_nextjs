@@ -124,11 +124,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all products (Public)
+  // Get all products with filtering and pagination (Public)
   app.get("/api/products", async (req, res) => {
     try {
-      const products = await storage.getProducts();
-      res.json(products);
+      const {
+        category,
+        metal,
+        search,
+        minPrice,
+        maxPrice,
+        page = '1',
+        limit = '12'
+      } = req.query;
+
+      const filters = {
+        category: category as string | undefined,
+        metal: metal as string | undefined,
+        search: search as string | undefined,
+        minPrice: minPrice ? parseFloat(minPrice as string) : undefined,
+        maxPrice: maxPrice ? parseFloat(maxPrice as string) : undefined,
+      };
+
+      const pagination = {
+        page: parseInt(page as string, 10),
+        limit: parseInt(limit as string, 10),
+      };
+
+      const result = await storage.getProducts(filters, pagination);
+      res.json(result);
     } catch (error: any) {
       res.status(500).json({ message: "Error fetching products: " + error.message });
     }

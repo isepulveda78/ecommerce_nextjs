@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { useQuery } from "@tanstack/react-query";
+import type { Category } from "@shared/schema";
 
 interface CategoryFilterProps {
   selectedCategory: string;
@@ -8,14 +10,6 @@ interface CategoryFilterProps {
   selectedMetal: string;
   onMetalChange: (metal: string) => void;
 }
-
-const categories = [
-  { value: "all", label: "All Jewelry" },
-  { value: "rings", label: "Rings" },
-  { value: "necklaces", label: "Necklaces" },
-  { value: "bracelets", label: "Bracelets" },
-  { value: "earrings", label: "Earrings" },
-];
 
 const metals = [
   { value: "all", label: "All Metals" },
@@ -32,6 +26,15 @@ export default function CategoryFilter({
   selectedMetal,
   onMetalChange,
 }: CategoryFilterProps) {
+  const { data: dbCategories } = useQuery<Category[]>({
+    queryKey: ["/api/admin/categories"],
+  });
+
+  const categories = [
+    { value: "all", label: "All Jewelry" },
+    ...(dbCategories?.map(cat => ({ value: cat.slug, label: cat.name })) || [])
+  ];
+
   return (
     <Card className="p-6">
       <div className="space-y-6">
