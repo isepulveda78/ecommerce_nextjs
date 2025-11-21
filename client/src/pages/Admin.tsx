@@ -25,6 +25,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Pencil, Trash2, Plus, Search, X } from "lucide-react";
+import ReactQuill from "react-quill";
+import "react-quill/dist/quill.snow.css";
 import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings } from "@shared/schema";
 
 export default function Admin() {
@@ -67,6 +69,11 @@ export default function Admin() {
   const [settingsFormData, setSettingsFormData] = useState({
     heroImageUrl: "",
     logoUrl: "",
+    aboutHeroTitle: "",
+    aboutHeroSubtitle: "",
+    aboutStoryContent: "",
+    aboutCraftsmanshipContent: "",
+    aboutEthicalContent: "",
   });
   const [isUploadingHeroImage, setIsUploadingHeroImage] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
@@ -132,6 +139,11 @@ export default function Admin() {
       setSettingsFormData({
         heroImageUrl: settings.heroImageUrl || "",
         logoUrl: settings.logoUrl || "",
+        aboutHeroTitle: settings.aboutHeroTitle || "",
+        aboutHeroSubtitle: settings.aboutHeroSubtitle || "",
+        aboutStoryContent: settings.aboutStoryContent || "",
+        aboutCraftsmanshipContent: settings.aboutCraftsmanshipContent || "",
+        aboutEthicalContent: settings.aboutEthicalContent || "",
       });
     }
   }, [settings]);
@@ -578,6 +590,23 @@ export default function Admin() {
       payload.logoUrl = normalizedLogo;
     }
     
+    // About page fields
+    if (settingsFormData.aboutHeroTitle?.trim()) {
+      payload.aboutHeroTitle = settingsFormData.aboutHeroTitle.trim();
+    }
+    if (settingsFormData.aboutHeroSubtitle?.trim()) {
+      payload.aboutHeroSubtitle = settingsFormData.aboutHeroSubtitle.trim();
+    }
+    if (settingsFormData.aboutStoryContent?.trim()) {
+      payload.aboutStoryContent = settingsFormData.aboutStoryContent.trim();
+    }
+    if (settingsFormData.aboutCraftsmanshipContent?.trim()) {
+      payload.aboutCraftsmanshipContent = settingsFormData.aboutCraftsmanshipContent.trim();
+    }
+    if (settingsFormData.aboutEthicalContent?.trim()) {
+      payload.aboutEthicalContent = settingsFormData.aboutEthicalContent.trim();
+    }
+    
     // Skip mutation if payload is empty (no changes to save)
     if (Object.keys(payload).length === 0) {
       toast({
@@ -608,6 +637,7 @@ export default function Admin() {
             <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
             <TabsTrigger value="categories" data-testid="tab-categories">Categories</TabsTrigger>
             <TabsTrigger value="settings" data-testid="tab-settings">Settings</TabsTrigger>
+            <TabsTrigger value="about" data-testid="tab-about">About Page</TabsTrigger>
           </TabsList>
 
           {/* Products Tab */}
@@ -1225,6 +1255,135 @@ export default function Admin() {
                       data-testid="button-save-settings"
                     >
                       {updateSettingsMutation.isPending ? "Saving..." : "Save Settings"}
+                    </Button>
+                  </div>
+                </form>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* About Page Tab */}
+          <TabsContent value="about">
+            <div className="mb-6">
+              <h2 className="text-2xl font-semibold">About Page Content</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Customize your about page content with the rich text editor
+              </p>
+            </div>
+
+            {settingsLoading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+              </div>
+            ) : (
+              <Card className="p-6">
+                <form onSubmit={handleSettingsSubmit} className="space-y-8">
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">Hero Section</h3>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="about-hero-title">Hero Title</Label>
+                        <Input
+                          id="about-hero-title"
+                          value={settingsFormData.aboutHeroTitle}
+                          onChange={(e) => setSettingsFormData({ ...settingsFormData, aboutHeroTitle: e.target.value })}
+                          placeholder="Our Story"
+                          data-testid="input-about-hero-title"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="about-hero-subtitle">Hero Subtitle</Label>
+                        <Textarea
+                          id="about-hero-subtitle"
+                          value={settingsFormData.aboutHeroSubtitle}
+                          onChange={(e) => setSettingsFormData({ ...settingsFormData, aboutHeroSubtitle: e.target.value })}
+                          placeholder="Crafting timeless elegance since our founding..."
+                          className="min-h-[80px]"
+                          data-testid="input-about-hero-subtitle"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-6">
+                    <h3 className="text-lg font-semibold mb-4">Brand Story</h3>
+                    <div>
+                      <Label>Story Content</Label>
+                      <div className="mt-2 border rounded-md overflow-hidden">
+                        <ReactQuill
+                          theme="snow"
+                          value={settingsFormData.aboutStoryContent}
+                          onChange={(value) => setSettingsFormData({ ...settingsFormData, aboutStoryContent: value })}
+                          placeholder="Tell your brand's story..."
+                          modules={{
+                            toolbar: [
+                              [{ 'header': [1, 2, 3, false] }],
+                              ['bold', 'italic', 'underline'],
+                              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                              ['link'],
+                              ['clean']
+                            ]
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-6">
+                    <h3 className="text-lg font-semibold mb-4">Craftsmanship</h3>
+                    <div>
+                      <Label>Craftsmanship Content</Label>
+                      <div className="mt-2 border rounded-md overflow-hidden">
+                        <ReactQuill
+                          theme="snow"
+                          value={settingsFormData.aboutCraftsmanshipContent}
+                          onChange={(value) => setSettingsFormData({ ...settingsFormData, aboutCraftsmanshipContent: value })}
+                          placeholder="Describe your jewelry-making process..."
+                          modules={{
+                            toolbar: [
+                              [{ 'header': [1, 2, 3, false] }],
+                              ['bold', 'italic', 'underline'],
+                              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                              ['link'],
+                              ['clean']
+                            ]
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-6">
+                    <h3 className="text-lg font-semibold mb-4">Ethical Sourcing</h3>
+                    <div>
+                      <Label>Ethical Sourcing Content</Label>
+                      <div className="mt-2 border rounded-md overflow-hidden">
+                        <ReactQuill
+                          theme="snow"
+                          value={settingsFormData.aboutEthicalContent}
+                          onChange={(value) => setSettingsFormData({ ...settingsFormData, aboutEthicalContent: value })}
+                          placeholder="Explain your commitment to ethical practices..."
+                          modules={{
+                            toolbar: [
+                              [{ 'header': [1, 2, 3, false] }],
+                              ['bold', 'italic', 'underline'],
+                              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                              ['link'],
+                              ['clean']
+                            ]
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end border-t pt-6">
+                    <Button 
+                      type="submit" 
+                      disabled={updateSettingsMutation.isPending}
+                      data-testid="button-save-about"
+                    >
+                      {updateSettingsMutation.isPending ? "Saving..." : "Save About Page"}
                     </Button>
                   </div>
                 </form>
