@@ -145,7 +145,7 @@ Preferred communication style: Simple, everyday language.
 
 **Admin Panel**
 - Protected admin panel at `/admin` route (requires authentication)
-- Tabbed interface with Products and Categories sections
+- Tabbed interface with Products, Categories, and Settings sections
 - Product Management: Create, edit, delete products with full CRUD operations
 - Product Filtering: Real-time search, category filter, and metal type filter for easier product management
 - Filter controls: Search bar with clear button, category dropdown, metal type dropdown
@@ -159,8 +159,14 @@ Preferred communication style: Simple, everyday language.
 - Smart slug handling: Preserves existing slugs when editing, auto-generates for new categories
 - Dynamic category dropdown: Product form dynamically populates categories from database
 - Categories stored by slug, displayed by name throughout the application
-- Image Upload: ImgBB integration for hosting product images
-  - Upload button in product form (create/edit)
+- Site Settings Management: Configure site-wide settings
+  - Hero Image: Upload and manage the homepage hero/banner image
+  - Image persistence: Hero image is preserved across saves, preventing accidental deletion
+  - ImgBB integration: Same image hosting as product uploads (10MB max, JPEG/PNG/GIF/WebP)
+  - Validation: Empty or whitespace-only inputs are ignored to preserve existing settings
+  - Fallback handling: Hero component automatically falls back to default image if none set
+- Image Upload: ImgBB integration for hosting product and hero images
+  - Upload button in product form (create/edit) and settings tab
   - Client-side validation: File type (image/* only) and size (10MB max)
   - Server-side validation: Mimetype check and 10MB file size limit via multer
   - Progress indicator during upload with loading state
