@@ -143,6 +143,19 @@ Preferred communication style: Simple, everyday language.
 - Authentication guard redirects unauthenticated users to login
 - Account link appears in navigation when user is authenticated
 
+**Contact Page**
+- Dedicated contact page at `/contact` route accessible from main navigation
+- Contact form with validation for name, email, subject, and message fields
+- Form validation using Zod schema with minimum character requirements
+- Success toast notification upon form submission
+- Automatic form reset after successful submission
+- Contact information section displaying email, phone, and physical address
+- Store hours display with weekly schedule
+- "Why Choose Us" section highlighting expert craftsmanship, warranty, and service
+- Responsive two-column layout (form and info side-by-side on desktop)
+- Purple-themed icons and accents matching overall site design
+- Luxury aesthetic with serif typography and generous whitespace
+
 **Admin Panel**
 - Protected admin panel at `/admin` route (requires authentication)
 - Tabbed interface with Products, Categories, and Settings sections
