@@ -161,11 +161,13 @@ Preferred communication style: Simple, everyday language.
 - Categories stored by slug, displayed by name throughout the application
 - Site Settings Management: Configure site-wide settings
   - Hero Image: Upload and manage the homepage hero/banner image
-  - Image persistence: Hero image is preserved across saves, preventing accidental deletion
+  - Logo: Upload and manage the site logo displayed in the header navigation
+  - Image persistence: Both hero and logo images are preserved across saves, preventing accidental deletion
   - ImgBB integration: Same image hosting as product uploads (10MB max, JPEG/PNG/GIF/WebP)
   - Validation: Empty or whitespace-only inputs are ignored to preserve existing settings
-  - Fallback handling: Hero component automatically falls back to default image if none set
-- Image Upload: ImgBB integration for hosting product and hero images
+  - Fallback handling: Hero component falls back to default image, Header falls back to "Elegance" text if no logo set
+  - Preview functionality: Live previews for both hero image and logo before saving
+- Image Upload: ImgBB integration for hosting product, hero, and logo images
   - Upload button in product form (create/edit) and settings tab
   - Client-side validation: File type (image/* only) and size (10MB max)
   - Server-side validation: Mimetype check and 10MB file size limit via multer
