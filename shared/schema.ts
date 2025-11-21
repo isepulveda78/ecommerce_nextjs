@@ -129,6 +129,11 @@ export const siteSettings = pgTable("site_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   heroImageUrl: text("hero_image_url"),
   logoUrl: text("logo_url"),
+  aboutHeroTitle: text("about_hero_title"),
+  aboutHeroSubtitle: text("about_hero_subtitle"),
+  aboutStoryContent: text("about_story_content"),
+  aboutCraftsmanshipContent: text("about_craftsmanship_content"),
+  aboutEthicalContent: text("about_ethical_content"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
