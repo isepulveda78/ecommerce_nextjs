@@ -66,8 +66,10 @@ export default function Admin() {
   // Settings state
   const [settingsFormData, setSettingsFormData] = useState({
     heroImageUrl: "",
+    logoUrl: "",
   });
   const [isUploadingHeroImage, setIsUploadingHeroImage] = useState(false);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -129,6 +131,7 @@ export default function Admin() {
     if (settings) {
       setSettingsFormData({
         heroImageUrl: settings.heroImageUrl || "",
+        logoUrl: settings.logoUrl || "",
       });
     }
   }, [settings]);
@@ -509,6 +512,54 @@ export default function Admin() {
     }
   };
 
+  // Logo upload handler for settings
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "Image must be less than 10MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await apiRequest("POST", "/api/admin/upload-image", formData);
+
+      setSettingsFormData({ ...settingsFormData, logoUrl: response.url });
+      toast({
+        title: "Image uploaded successfully!",
+        description: "The logo URL has been set",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploadingLogo(false);
+      e.target.value = '';
+    }
+  };
+
   const handleSettingsSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -516,9 +567,15 @@ export default function Admin() {
     const payload: Partial<InsertSiteSettings> = {};
     
     // Normalize the hero image URL: trim whitespace and validate
-    const normalized = settingsFormData.heroImageUrl?.trim() ?? "";
-    if (normalized.length > 0) {
-      payload.heroImageUrl = normalized;
+    const normalizedHero = settingsFormData.heroImageUrl?.trim() ?? "";
+    if (normalizedHero.length > 0) {
+      payload.heroImageUrl = normalizedHero;
+    }
+    
+    // Normalize the logo URL: trim whitespace and validate
+    const normalizedLogo = settingsFormData.logoUrl?.trim() ?? "";
+    if (normalizedLogo.length > 0) {
+      payload.logoUrl = normalizedLogo;
     }
     
     // Skip mutation if payload is empty (no changes to save)
@@ -1100,6 +1157,61 @@ export default function Admin() {
                                 Timeless Elegance
                               </p>
                             </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-6">
+                    <h3 className="text-lg font-semibold mb-4">Logo</h3>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="logo-url">Logo Image URL</Label>
+                        <Input
+                          id="logo-url"
+                          value={settingsFormData.logoUrl}
+                          onChange={(e) => setSettingsFormData({ ...settingsFormData, logoUrl: e.target.value })}
+                          placeholder="https://i.ibb.co/..."
+                          data-testid="input-logo-url"
+                        />
+                        <div className="mt-3 flex items-center gap-3">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleLogoUpload}
+                            disabled={isUploadingLogo}
+                            className="hidden"
+                            id="logo-upload"
+                          />
+                          <label htmlFor="logo-upload">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={isUploadingLogo}
+                              asChild
+                              data-testid="button-upload-logo"
+                            >
+                              <span>
+                                {isUploadingLogo ? "Uploading..." : "Upload Logo"}
+                              </span>
+                            </Button>
+                          </label>
+                          <p className="text-sm text-muted-foreground">
+                            {isUploadingLogo ? "Uploading to ImgBB..." : "Or paste URL directly above"}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      {settingsFormData.logoUrl && (
+                        <div>
+                          <Label>Preview</Label>
+                          <div className="mt-2 relative h-24 rounded-lg overflow-hidden border p-4 bg-muted flex items-center justify-center">
+                            <img
+                              src={settingsFormData.logoUrl}
+                              alt="Logo preview"
+                              className="max-h-full max-w-full object-contain"
+                            />
                           </div>
                         </div>
                       )}

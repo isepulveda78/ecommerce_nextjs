@@ -128,6 +128,7 @@ export type CartItem = z.infer<typeof cartItemSchema>;
 export const siteSettings = pgTable("site_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   heroImageUrl: text("hero_image_url"),
+  logoUrl: text("logo_url"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
