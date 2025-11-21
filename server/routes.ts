@@ -12,6 +12,21 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 const window = new JSDOM('').window;
 const DOMPurify = createDOMPurify(window as any);
 
+// Configure DOMPurify to prevent reverse tabnabbing
+DOMPurify.addHook('afterSanitizeAttributes', (node: any) => {
+  if (node.tagName === 'A' && node.hasAttribute('target')) {
+    node.setAttribute('rel', 'noopener noreferrer');
+  }
+});
+
+// Helper function to sanitize HTML content from rich text editors
+function sanitizeRichTextContent(html: string): string {
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'ol', 'ul', 'li', 'a'],
+    ALLOWED_ATTR: ['href', 'target', 'rel']
+  });
+}
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -171,22 +186,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Sanitize HTML content from rich text editors
       if (settingsData.aboutStoryContent) {
-        settingsData.aboutStoryContent = DOMPurify.sanitize(settingsData.aboutStoryContent, {
-          ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'ol', 'ul', 'li', 'a'],
-          ALLOWED_ATTR: ['href', 'target', 'rel']
-        });
+        settingsData.aboutStoryContent = sanitizeRichTextContent(settingsData.aboutStoryContent);
       }
       if (settingsData.aboutCraftsmanshipContent) {
-        settingsData.aboutCraftsmanshipContent = DOMPurify.sanitize(settingsData.aboutCraftsmanshipContent, {
-          ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'ol', 'ul', 'li', 'a'],
-          ALLOWED_ATTR: ['href', 'target', 'rel']
-        });
+        settingsData.aboutCraftsmanshipContent = sanitizeRichTextContent(settingsData.aboutCraftsmanshipContent);
       }
       if (settingsData.aboutEthicalContent) {
-        settingsData.aboutEthicalContent = DOMPurify.sanitize(settingsData.aboutEthicalContent, {
-          ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'ol', 'ul', 'li', 'a'],
-          ALLOWED_ATTR: ['href', 'target', 'rel']
-        });
+        settingsData.aboutEthicalContent = sanitizeRichTextContent(settingsData.aboutEthicalContent);
       }
       
       const settings = await storage.updateSiteSettings(settingsData);
