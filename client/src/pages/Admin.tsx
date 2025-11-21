@@ -702,17 +702,13 @@ export default function Admin() {
     if (settingsFormData.aboutStoryContent?.trim()) {
       payload.aboutStoryContent = settingsFormData.aboutStoryContent.trim();
     }
-    const normalizedStoryImage = settingsFormData.aboutStoryImageUrl?.trim() ?? "";
-    if (normalizedStoryImage.length > 0) {
-      payload.aboutStoryImageUrl = normalizedStoryImage;
-    }
+    // Always include story image URL to allow clearing
+    payload.aboutStoryImageUrl = settingsFormData.aboutStoryImageUrl?.trim() ?? "";
     if (settingsFormData.aboutCraftsmanshipContent?.trim()) {
       payload.aboutCraftsmanshipContent = settingsFormData.aboutCraftsmanshipContent.trim();
     }
-    const normalizedCraftsmanshipImage = settingsFormData.aboutCraftsmanshipImageUrl?.trim() ?? "";
-    if (normalizedCraftsmanshipImage.length > 0) {
-      payload.aboutCraftsmanshipImageUrl = normalizedCraftsmanshipImage;
-    }
+    // Always include craftsmanship image URL to allow clearing
+    payload.aboutCraftsmanshipImageUrl = settingsFormData.aboutCraftsmanshipImageUrl?.trim() ?? "";
     if (settingsFormData.aboutEthicalContent?.trim()) {
       payload.aboutEthicalContent = settingsFormData.aboutEthicalContent.trim();
     }
