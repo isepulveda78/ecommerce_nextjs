@@ -2,10 +2,15 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import Stripe from "stripe";
 import multer from "multer";
+import { JSDOM } from "jsdom";
+import createDOMPurify from "dompurify";
 import { storage } from "./storage";
 import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema, insertSiteSettingsSchema } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+
+const window = new JSDOM('').window;
+const DOMPurify = createDOMPurify(window as any);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -163,6 +168,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/admin/settings", isAuthenticated, async (req, res) => {
     try {
       const settingsData = insertSiteSettingsSchema.partial().parse(req.body);
+      
+      // Sanitize HTML content from rich text editors
+      if (settingsData.aboutStoryContent) {
+        settingsData.aboutStoryContent = DOMPurify.sanitize(settingsData.aboutStoryContent, {
+          ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'ol', 'ul', 'li', 'a'],
+          ALLOWED_ATTR: ['href', 'target', 'rel']
+        });
+      }
+      if (settingsData.aboutCraftsmanshipContent) {
+        settingsData.aboutCraftsmanshipContent = DOMPurify.sanitize(settingsData.aboutCraftsmanshipContent, {
+          ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'ol', 'ul', 'li', 'a'],
+          ALLOWED_ATTR: ['href', 'target', 'rel']
+        });
+      }
+      if (settingsData.aboutEthicalContent) {
+        settingsData.aboutEthicalContent = DOMPurify.sanitize(settingsData.aboutEthicalContent, {
+          ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'ol', 'ul', 'li', 'a'],
+          ALLOWED_ATTR: ['href', 'target', 'rel']
+        });
+      }
+      
       const settings = await storage.updateSiteSettings(settingsData);
       res.json(settings);
     } catch (error: any) {

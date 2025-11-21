@@ -140,6 +140,14 @@ export const siteSettings = pgTable("site_settings", {
 export const insertSiteSettingsSchema = createInsertSchema(siteSettings).omit({
   id: true,
   updatedAt: true,
+}).extend({
+  heroImageUrl: z.string().url().max(2000).optional().or(z.literal("")),
+  logoUrl: z.string().url().max(2000).optional().or(z.literal("")),
+  aboutHeroTitle: z.string().max(200).optional().or(z.literal("")),
+  aboutHeroSubtitle: z.string().max(500).optional().or(z.literal("")),
+  aboutStoryContent: z.string().max(10000).optional().or(z.literal("")),
+  aboutCraftsmanshipContent: z.string().max(10000).optional().or(z.literal("")),
+  aboutEthicalContent: z.string().max(10000).optional().or(z.literal("")),
 });
 
 export type InsertSiteSettings = z.infer<typeof insertSiteSettingsSchema>;
