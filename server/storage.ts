@@ -9,11 +9,14 @@ import {
   type UpsertUser,
   type Category,
   type InsertCategory,
+  type SiteSettings,
+  type InsertSiteSettings,
   users,
   products,
   orders,
   orderItems,
   categories,
+  siteSettings,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, or, like, sql } from "drizzle-orm";
@@ -66,6 +69,10 @@ export interface IStorage {
   // Order item methods
   getOrderItems(orderId: string): Promise<OrderItem[]>;
   createOrderItem(orderItem: InsertOrderItem): Promise<OrderItem>;
+  
+  // Site settings methods
+  getSiteSettings(): Promise<SiteSettings | null>;
+  updateSiteSettings(settings: Partial<InsertSiteSettings>): Promise<SiteSettings>;
 }
 
 // Sample products for seeding
@@ -338,6 +345,44 @@ export class DatabaseStorage implements IStorage {
   async createOrderItem(insertOrderItem: InsertOrderItem): Promise<OrderItem> {
     const [orderItem] = await db.insert(orderItems).values(insertOrderItem).returning();
     return orderItem;
+  }
+
+  // Site settings methods
+  async getSiteSettings(): Promise<SiteSettings | null> {
+    const [settings] = await db.select().from(siteSettings).limit(1);
+    return settings || null;
+  }
+
+  async updateSiteSettings(settingsData: Partial<InsertSiteSettings>): Promise<SiteSettings> {
+    const existingSettings = await this.getSiteSettings();
+    
+    // Filter out undefined values and empty strings to prevent nulling existing fields
+    const cleanedData = Object.fromEntries(
+      Object.entries(settingsData).filter(([key, value]) => {
+        if (value === undefined) return false;
+        // Also filter out empty strings for string fields
+        if (typeof value === 'string' && value.trim() === '') return false;
+        return true;
+      })
+    ) as Partial<InsertSiteSettings>;
+    
+    if (existingSettings) {
+      const [updated] = await db
+        .update(siteSettings)
+        .set({
+          ...cleanedData,
+          updatedAt: new Date(),
+        })
+        .where(eq(siteSettings.id, existingSettings.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(siteSettings)
+        .values(cleanedData)
+        .returning();
+      return created;
+    }
   }
 
   // Initialize sample products if database is empty

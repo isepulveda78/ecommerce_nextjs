@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import Stripe from "stripe";
 import multer from "multer";
 import { storage } from "./storage";
-import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema } from "@shared/schema";
+import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema, insertSiteSettingsSchema } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 
@@ -146,6 +146,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Image upload error:", error);
       res.status(500).json({ message: error.message || "Failed to upload image" });
+    }
+  });
+
+  // Site Settings endpoints
+  app.get("/api/settings", async (req, res) => {
+    try {
+      const settings = await storage.getSiteSettings();
+      res.json(settings);
+    } catch (error: any) {
+      console.error("Error fetching settings:", error);
+      res.status(500).json({ message: "Error fetching settings: " + error.message });
+    }
+  });
+
+  app.put("/api/admin/settings", isAuthenticated, async (req, res) => {
+    try {
+      const settingsData = insertSiteSettingsSchema.partial().parse(req.body);
+      const settings = await storage.updateSiteSettings(settingsData);
+      res.json(settings);
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid settings data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Error updating settings: " + error.message });
     }
   });
 

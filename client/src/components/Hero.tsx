@@ -1,8 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import heroImage from "@assets/generated_images/Hero_banner_jewelry_lifestyle_9591186e.png";
+import type { SiteSettings } from "@shared/schema";
 
 export default function Hero() {
+  const { data: settings } = useQuery<SiteSettings | null>({
+    queryKey: ["/api/settings"],
+  });
+
+  const displayImage = settings?.heroImageUrl || heroImage;
+
   return (
     <section className="py-12 px-6">
       <div className="max-w-[960px] mx-auto">
@@ -10,7 +18,7 @@ export default function Hero() {
           {/* Background Image with Dark Overlay */}
           <div className="absolute inset-0">
             <img
-              src={heroImage}
+              src={displayImage}
               alt="Elegant jewelry lifestyle"
               className="w-full h-full object-cover"
             />

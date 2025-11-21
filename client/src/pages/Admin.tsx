@@ -25,7 +25,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Pencil, Trash2, Plus, Search, X } from "lucide-react";
-import type { Product, InsertProduct, Category, InsertCategory } from "@shared/schema";
+import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings } from "@shared/schema";
 
 export default function Admin() {
   const { toast } = useToast();
@@ -62,6 +62,12 @@ export default function Admin() {
     description: "",
   });
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
+
+  // Settings state
+  const [settingsFormData, setSettingsFormData] = useState({
+    heroImageUrl: "",
+  });
+  const [isUploadingHeroImage, setIsUploadingHeroImage] = useState(false);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -113,6 +119,19 @@ export default function Admin() {
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ["/api/admin/categories"],
   });
+
+  const { data: settings, isLoading: settingsLoading } = useQuery<SiteSettings | null>({
+    queryKey: ["/api/settings"],
+  });
+
+  // Load settings into form when available
+  useEffect(() => {
+    if (settings) {
+      setSettingsFormData({
+        heroImageUrl: settings.heroImageUrl || "",
+      });
+    }
+  }, [settings]);
 
   // Product mutations
   const createProductMutation = useMutation({
@@ -292,6 +311,35 @@ export default function Admin() {
     },
   });
 
+  // Settings mutation
+  const updateSettingsMutation = useMutation({
+    mutationFn: async (data: Partial<InsertSiteSettings>) => {
+      await apiRequest("PUT", "/api/admin/settings", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      toast({ title: "Settings updated successfully!" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Session expired. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Product handlers
   const resetProductForm = () => {
     setProductFormData({
@@ -413,6 +461,78 @@ export default function Admin() {
     }
   };
 
+  // Hero image upload handler for settings
+  const handleHeroImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "Image must be less than 10MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploadingHeroImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await apiRequest("POST", "/api/admin/upload-image", formData);
+
+      setSettingsFormData({ ...settingsFormData, heroImageUrl: response.url });
+      toast({
+        title: "Image uploaded successfully!",
+        description: "The hero image URL has been set",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploadingHeroImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSettingsSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Build payload with only non-empty values
+    const payload: Partial<InsertSiteSettings> = {};
+    
+    // Normalize the hero image URL: trim whitespace and validate
+    const normalized = settingsFormData.heroImageUrl?.trim() ?? "";
+    if (normalized.length > 0) {
+      payload.heroImageUrl = normalized;
+    }
+    
+    // Skip mutation if payload is empty (no changes to save)
+    if (Object.keys(payload).length === 0) {
+      toast({
+        title: "Settings preserved",
+        description: "No changes detected. Existing settings remain unchanged.",
+      });
+      return;
+    }
+    
+    updateSettingsMutation.mutate(payload);
+  };
+
   if (authLoading) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
@@ -430,6 +550,7 @@ export default function Admin() {
           <TabsList className="mb-6">
             <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
             <TabsTrigger value="categories" data-testid="tab-categories">Categories</TabsTrigger>
+            <TabsTrigger value="settings" data-testid="tab-settings">Settings</TabsTrigger>
           </TabsList>
 
           {/* Products Tab */}
@@ -904,6 +1025,97 @@ export default function Admin() {
                     </tbody>
                   </table>
                 </div>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* Settings Tab */}
+          <TabsContent value="settings">
+            <div className="mb-6">
+              <h2 className="text-2xl font-semibold">Site Settings</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Manage your site's appearance and content
+              </p>
+            </div>
+
+            {settingsLoading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+              </div>
+            ) : (
+              <Card className="p-6">
+                <form onSubmit={handleSettingsSubmit} className="space-y-6">
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">Hero Section</h3>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="hero-image-url">Hero Image URL</Label>
+                        <Input
+                          id="hero-image-url"
+                          value={settingsFormData.heroImageUrl}
+                          onChange={(e) => setSettingsFormData({ ...settingsFormData, heroImageUrl: e.target.value })}
+                          placeholder="https://i.ibb.co/..."
+                          data-testid="input-hero-image-url"
+                        />
+                        <div className="mt-3 flex items-center gap-3">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleHeroImageUpload}
+                            disabled={isUploadingHeroImage}
+                            className="hidden"
+                            id="hero-image-upload"
+                          />
+                          <label htmlFor="hero-image-upload">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={isUploadingHeroImage}
+                              asChild
+                              data-testid="button-upload-hero-image"
+                            >
+                              <span>
+                                {isUploadingHeroImage ? "Uploading..." : "Upload Hero Image"}
+                              </span>
+                            </Button>
+                          </label>
+                          <p className="text-sm text-muted-foreground">
+                            {isUploadingHeroImage ? "Uploading to ImgBB..." : "Or paste URL directly above"}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      {settingsFormData.heroImageUrl && (
+                        <div>
+                          <Label>Preview</Label>
+                          <div className="mt-2 relative h-48 rounded-lg overflow-hidden border">
+                            <img
+                              src={settingsFormData.heroImageUrl}
+                              alt="Hero preview"
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/50 to-black/60" />
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <p className="text-white text-center font-serif text-2xl">
+                                Timeless Elegance
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <Button 
+                      type="submit" 
+                      disabled={updateSettingsMutation.isPending}
+                      data-testid="button-save-settings"
+                    >
+                      {updateSettingsMutation.isPending ? "Saving..." : "Save Settings"}
+                    </Button>
+                  </div>
+                </form>
               </Card>
             )}
           </TabsContent>
