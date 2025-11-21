@@ -14,6 +14,7 @@ import OrderConfirmation from "@/pages/OrderConfirmation";
 import Admin from "@/pages/Admin";
 import Account from "@/pages/Account";
 import Contact from "@/pages/Contact";
+import About from "@/pages/About";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
@@ -127,6 +128,7 @@ function Router() {
           <Route path="/admin" component={Admin} />
           <Route path="/account" component={Account} />
           <Route path="/contact" component={Contact} />
+          <Route path="/about" component={About} />
           <Route component={NotFound} />
         </Switch>
       </main>

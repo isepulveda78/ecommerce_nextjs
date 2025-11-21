@@ -25,6 +25,7 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
   const navLinks = [
     { path: "/", label: "Home" },
     { path: "/shop", label: "Shop All" },
+    { path: "/about", label: "About" },
     { path: "/contact", label: "Contact" },
   ];
 

@@ -156,6 +156,18 @@ Preferred communication style: Simple, everyday language.
 - Purple-themed icons and accents matching overall site design
 - Luxury aesthetic with serif typography and generous whitespace
 
+**About Page**
+- Dedicated about page at `/about` route accessible from main navigation
+- Brand story section telling the history and mission of Elegance Jewelry
+- Core values showcase: Craftsmanship, Quality, Authenticity, Service
+- Craftsmanship section highlighting artisan techniques and attention to detail
+- Commitment section featuring lifetime warranty, free resizing, and expert consultation
+- Ethical sourcing section emphasizing responsible and sustainable practices
+- Multiple content sections with alternating layouts for visual interest
+- Purple-themed icon badges matching overall site design
+- Luxury aesthetic with serif typography, generous whitespace, and photography placeholders
+- Responsive grid layouts adapting to mobile and desktop viewports
+
 **Admin Panel**
 - Protected admin panel at `/admin` route (requires authentication)
 - Tabbed interface with Products, Categories, and Settings sections
