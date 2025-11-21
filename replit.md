@@ -158,19 +158,22 @@ Preferred communication style: Simple, everyday language.
 
 **About Page**
 - Dedicated about page at `/about` route accessible from main navigation
-- Brand story section telling the history and mission of Elegance Jewelry
+- Dynamic content pulled from database with fallback to default content
+- Hero section with customizable title and subtitle
+- Brand story section with rich text content
 - Core values showcase: Craftsmanship, Quality, Authenticity, Service
-- Craftsmanship section highlighting artisan techniques and attention to detail
+- Craftsmanship section with customizable rich text content
 - Commitment section featuring lifetime warranty, free resizing, and expert consultation
-- Ethical sourcing section emphasizing responsible and sustainable practices
+- Ethical sourcing section with customizable rich text content
 - Multiple content sections with alternating layouts for visual interest
 - Purple-themed icon badges matching overall site design
 - Luxury aesthetic with serif typography, generous whitespace, and photography placeholders
 - Responsive grid layouts adapting to mobile and desktop viewports
+- Content editable through admin panel About Page tab
 
 **Admin Panel**
 - Protected admin panel at `/admin` route (requires authentication)
-- Tabbed interface with Products, Categories, and Settings sections
+- Tabbed interface with Products, Categories, Settings, and About Page sections
 - Product Management: Create, edit, delete products with full CRUD operations
 - Product Filtering: Real-time search, category filter, and metal type filter for easier product management
 - Filter controls: Search bar with clear button, category dropdown, metal type dropdown
@@ -192,6 +195,14 @@ Preferred communication style: Simple, everyday language.
   - Validation: Empty or whitespace-only inputs are ignored to preserve existing settings
   - Fallback handling: Hero component falls back to default image, Header falls back to "Elegance" text if no logo set
   - Preview functionality: Live previews for both hero image and logo before saving
+- About Page Management: Customize About page content
+  - Hero section: Edit title and subtitle text
+  - Brand Story: Rich text editor for story content with formatting options
+  - Craftsmanship: Rich text editor for craftsmanship description
+  - Ethical Sourcing: Rich text editor for ethical sourcing content
+  - ReactQuill integration: WYSIWYG editor with toolbar for headers, bold, italic, underline, lists, and links
+  - Content stored in site_settings table for easy management
+  - All content fields are optional with fallback to default content
 - Image Upload: ImgBB integration for hosting product, hero, and logo images
   - Upload button in product form (create/edit) and settings tab
   - Client-side validation: File type (image/* only) and size (10MB max)
