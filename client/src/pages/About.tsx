@@ -1,16 +1,39 @@
+import { useQuery } from "@tanstack/react-query";
 import { Gem, Heart, Award, Users } from "lucide-react";
+import type { SiteSettings } from "@shared/schema";
 
 export default function About() {
+  const { data: settings } = useQuery<SiteSettings | null>({
+    queryKey: ["/api/settings"],
+  });
+
+  const heroTitle = settings?.aboutHeroTitle || "Our Story";
+  const heroSubtitle = settings?.aboutHeroSubtitle || "Crafting timeless elegance since our founding, each piece tells a story of artistry and dedication";
+  const storyContent = settings?.aboutStoryContent || `
+    <p>Elegance Jewelry was born from a passion for creating pieces that transcend trends and celebrate the beauty of fine craftsmanship. Our journey began with a simple belief: jewelry should be more than an accessory—it should be a treasured heirloom.</p>
+    <p>Every piece in our collection is meticulously handcrafted by skilled artisans who pour their expertise and heart into their work. We source only the finest materials, from ethically sourced gemstones to premium precious metals, ensuring that each creation meets our exacting standards.</p>
+    <p>Today, we continue to honor traditional jewelry-making techniques while embracing innovative designs that speak to modern sensibilities. Our commitment to quality, authenticity, and personalized service has made us a trusted name for those seeking exceptional jewelry.</p>
+  `;
+  const craftsmanshipContent = settings?.aboutCraftsmanshipContent || `
+    <p>Our artisans bring decades of experience to every piece they create. Using time-honored techniques passed down through generations, combined with modern precision tools, we achieve a perfect balance of tradition and innovation.</p>
+    <p>From the initial sketch to the final polish, each step is executed with meticulous attention to detail. We hand-select every gemstone for its brilliance, clarity, and unique character, ensuring that no two pieces are exactly alike.</p>
+    <p>Our workshop is where magic happens—where raw materials are transformed into wearable art that will be cherished for generations to come.</p>
+  `;
+  const ethicalContent = settings?.aboutEthicalContent || `
+    <p>We are committed to responsible and ethical practices in every aspect of our business. Our gemstones and precious metals are sourced from certified suppliers who share our values of environmental stewardship and fair labor practices.</p>
+    <p>When you purchase from Elegance Jewelry, you can feel confident that your beautiful piece was created with respect for both people and the planet.</p>
+  `;
+
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
       <section className="py-16 md:py-24 px-6 bg-muted/30">
         <div className="max-w-[960px] mx-auto text-center">
           <h1 className="font-serif text-4xl md:text-5xl font-medium mb-4">
-            Our Story
+            {heroTitle}
           </h1>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Crafting timeless elegance since our founding, each piece tells a story of artistry and dedication
+            {heroSubtitle}
           </p>
         </div>
       </section>
@@ -23,17 +46,10 @@ export default function About() {
               <h2 className="font-serif text-3xl md:text-4xl font-medium mb-6">
                 A Legacy of Excellence
               </h2>
-              <div className="space-y-4 text-muted-foreground">
-                <p>
-                  Elegance Jewelry was born from a passion for creating pieces that transcend trends and celebrate the beauty of fine craftsmanship. Our journey began with a simple belief: jewelry should be more than an accessory—it should be a treasured heirloom.
-                </p>
-                <p>
-                  Every piece in our collection is meticulously handcrafted by skilled artisans who pour their expertise and heart into their work. We source only the finest materials, from ethically sourced gemstones to premium precious metals, ensuring that each creation meets our exacting standards.
-                </p>
-                <p>
-                  Today, we continue to honor traditional jewelry-making techniques while embracing innovative designs that speak to modern sensibilities. Our commitment to quality, authenticity, and personalized service has made us a trusted name for those seeking exceptional jewelry.
-                </p>
-              </div>
+              <div 
+                className="space-y-4 text-muted-foreground prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{ __html: storyContent }}
+              />
             </div>
             <div className="bg-muted/50 rounded-lg aspect-square flex items-center justify-center">
               <Gem className="h-32 w-32 text-primary/20" />
@@ -100,17 +116,10 @@ export default function About() {
               <h2 className="font-serif text-3xl md:text-4xl font-medium mb-6">
                 The Art of Jewelry Making
               </h2>
-              <div className="space-y-4 text-muted-foreground">
-                <p>
-                  Our artisans bring decades of experience to every piece they create. Using time-honored techniques passed down through generations, combined with modern precision tools, we achieve a perfect balance of tradition and innovation.
-                </p>
-                <p>
-                  From the initial sketch to the final polish, each step is executed with meticulous attention to detail. We hand-select every gemstone for its brilliance, clarity, and unique character, ensuring that no two pieces are exactly alike.
-                </p>
-                <p>
-                  Our workshop is where magic happens—where raw materials are transformed into wearable art that will be cherished for generations to come.
-                </p>
-              </div>
+              <div 
+                className="space-y-4 text-muted-foreground prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{ __html: craftsmanshipContent }}
+              />
             </div>
           </div>
         </div>
@@ -151,12 +160,10 @@ export default function About() {
           <h2 className="font-serif text-3xl md:text-4xl font-medium mb-6">
             Ethical Sourcing
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto mb-8">
-            We are committed to responsible and ethical practices in every aspect of our business. Our gemstones and precious metals are sourced from certified suppliers who share our values of environmental stewardship and fair labor practices.
-          </p>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            When you purchase from Elegance Jewelry, you can feel confident that your beautiful piece was created with respect for both people and the planet.
-          </p>
+          <div 
+            className="text-muted-foreground max-w-2xl mx-auto prose prose-sm"
+            dangerouslySetInnerHTML={{ __html: ethicalContent }}
+          />
         </div>
       </section>
     </div>
