@@ -196,13 +196,19 @@ Preferred communication style: Simple, everyday language.
   - Fallback handling: Hero component falls back to default image, Header falls back to "Elegance" text if no logo set
   - Preview functionality: Live previews for both hero image and logo before saving
 - About Page Management: Customize About page content
-  - Hero section: Edit title and subtitle text
-  - Brand Story: Rich text editor for story content with formatting options
-  - Craftsmanship: Rich text editor for craftsmanship description
-  - Ethical Sourcing: Rich text editor for ethical sourcing content
+  - Hero section: Edit title and subtitle text (max 200 chars for title, 500 chars for subtitle)
+  - Brand Story: Rich text editor for story content with formatting options (max 10,000 chars)
+  - Craftsmanship: Rich text editor for craftsmanship description (max 10,000 chars)
+  - Ethical Sourcing: Rich text editor for ethical sourcing content (max 10,000 chars)
   - ReactQuill integration: WYSIWYG editor with toolbar for headers, bold, italic, underline, lists, and links
+  - **Security**: Server-side HTML sanitization with DOMPurify
+    - Allowed tags: p, br, strong, em, u, h1, h2, h3, ol, ul, li, a
+    - Allowed attributes: href, target, rel
+    - Automatic injection of rel="noopener noreferrer" on links with target="_blank" to prevent reverse tabnabbing
+    - Strict whitelist prevents XSS attacks while preserving rich text formatting
   - Content stored in site_settings table for easy management
   - All content fields are optional with fallback to default content
+  - Loading states and error handling with graceful degradation
 - Image Upload: ImgBB integration for hosting product, hero, and logo images
   - Upload button in product form (create/edit) and settings tab
   - Client-side validation: File type (image/* only) and size (10MB max)
@@ -259,6 +265,10 @@ Preferred communication style: Simple, everyday language.
 - `drizzle-orm`: TypeScript ORM
 - `drizzle-kit`: Database migrations and schema management
 - `connect-pg-simple`: PostgreSQL session store (configured but not actively used)
+
+**Security**
+- `isomorphic-dompurify`: HTML sanitization library for preventing XSS attacks
+- `jsdom`: DOM implementation for server-side DOMPurify usage
 
 **Development**
 - `vite`: Build tool and dev server
