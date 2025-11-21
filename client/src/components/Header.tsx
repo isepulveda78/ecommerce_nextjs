@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import type { SiteSettings } from "@shared/schema";
 
 interface HeaderProps {
   cartItemCount: number;
@@ -14,6 +16,11 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isAuthenticated } = useAuth();
+  
+  // Fetch site settings for logo
+  const { data: settings } = useQuery<SiteSettings | null>({
+    queryKey: ["/api/settings"],
+  });
 
   const navLinks = [
     { path: "/", label: "Home" },
@@ -37,9 +44,18 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
 
           {/* Logo */}
           <Link href="/" data-testid="link-home">
-            <h1 className="font-serif text-2xl md:text-3xl font-medium tracking-wide cursor-pointer">
-              Elegance
-            </h1>
+            {settings?.logoUrl ? (
+              <img
+                src={settings.logoUrl}
+                alt="Elegance Jewelry"
+                className="h-10 md:h-12 w-auto object-contain cursor-pointer"
+                data-testid="img-logo"
+              />
+            ) : (
+              <h1 className="font-serif text-2xl md:text-3xl font-medium tracking-wide cursor-pointer">
+                Elegance
+              </h1>
+            )}
           </Link>
 
           {/* Desktop Navigation */}
