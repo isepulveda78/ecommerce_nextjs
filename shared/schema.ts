@@ -132,7 +132,9 @@ export const siteSettings = pgTable("site_settings", {
   aboutHeroTitle: text("about_hero_title"),
   aboutHeroSubtitle: text("about_hero_subtitle"),
   aboutStoryContent: text("about_story_content"),
+  aboutStoryImageUrl: text("about_story_image_url"),
   aboutCraftsmanshipContent: text("about_craftsmanship_content"),
+  aboutCraftsmanshipImageUrl: text("about_craftsmanship_image_url"),
   aboutEthicalContent: text("about_ethical_content"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -146,7 +148,9 @@ export const insertSiteSettingsSchema = createInsertSchema(siteSettings).omit({
   aboutHeroTitle: z.string().max(200).optional().or(z.literal("")),
   aboutHeroSubtitle: z.string().max(500).optional().or(z.literal("")),
   aboutStoryContent: z.string().max(10000).optional().or(z.literal("")),
+  aboutStoryImageUrl: z.string().url().max(2000).optional().or(z.literal("")),
   aboutCraftsmanshipContent: z.string().max(10000).optional().or(z.literal("")),
+  aboutCraftsmanshipImageUrl: z.string().url().max(2000).optional().or(z.literal("")),
   aboutEthicalContent: z.string().max(10000).optional().or(z.literal("")),
 });
 
