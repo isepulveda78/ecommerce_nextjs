@@ -10,6 +10,14 @@
 - Trust and credibility through professional polish
 - Mobile-optimized for on-the-go browsing
 
+## Color Palette
+
+**Primary Color**: Purple (270° hue)
+- Light mode: `hsl(270 70% 50%)` - Rich purple for buttons, links, and accents
+- Dark mode: `hsl(270 70% 60%)` - Brighter purple for dark backgrounds
+- Conveys luxury, creativity, and sophistication
+- Used for primary CTAs, active states, and brand elements
+
 ## Typography
 
 **Font Stack** (Google Fonts):
