@@ -19,6 +19,12 @@ export default function Footer() {
             <Link href="/shop" className="hover:text-foreground transition-colors">
               Shop All
             </Link>
+            <Link href="/about" className="hover:text-foreground transition-colors">
+              About
+            </Link>
+            <Link href="/contact" className="hover:text-foreground transition-colors">
+              Contact
+            </Link>
             <Link href="/account" className="hover:text-foreground transition-colors">
               Account
             </Link>
