@@ -72,11 +72,15 @@ export default function Admin() {
     aboutHeroTitle: "",
     aboutHeroSubtitle: "",
     aboutStoryContent: "",
+    aboutStoryImageUrl: "",
     aboutCraftsmanshipContent: "",
+    aboutCraftsmanshipImageUrl: "",
     aboutEthicalContent: "",
   });
   const [isUploadingHeroImage, setIsUploadingHeroImage] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [isUploadingStoryImage, setIsUploadingStoryImage] = useState(false);
+  const [isUploadingCraftsmanshipImage, setIsUploadingCraftsmanshipImage] = useState(false);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -142,7 +146,9 @@ export default function Admin() {
         aboutHeroTitle: settings.aboutHeroTitle || "",
         aboutHeroSubtitle: settings.aboutHeroSubtitle || "",
         aboutStoryContent: settings.aboutStoryContent || "",
+        aboutStoryImageUrl: settings.aboutStoryImageUrl || "",
         aboutCraftsmanshipContent: settings.aboutCraftsmanshipContent || "",
+        aboutCraftsmanshipImageUrl: settings.aboutCraftsmanshipImageUrl || "",
         aboutEthicalContent: settings.aboutEthicalContent || "",
       });
     }
@@ -572,6 +578,102 @@ export default function Admin() {
     }
   };
 
+  // Story image upload handler for settings
+  const handleStoryImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "Image must be less than 10MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploadingStoryImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await apiRequest("POST", "/api/admin/upload-image", formData);
+
+      setSettingsFormData({ ...settingsFormData, aboutStoryImageUrl: response.url });
+      toast({
+        title: "Image uploaded successfully!",
+        description: "The brand story image has been set",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploadingStoryImage(false);
+      e.target.value = '';
+    }
+  };
+
+  // Craftsmanship image upload handler for settings
+  const handleCraftsmanshipImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "Image must be less than 10MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploadingCraftsmanshipImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await apiRequest("POST", "/api/admin/upload-image", formData);
+
+      setSettingsFormData({ ...settingsFormData, aboutCraftsmanshipImageUrl: response.url });
+      toast({
+        title: "Image uploaded successfully!",
+        description: "The craftsmanship image has been set",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploadingCraftsmanshipImage(false);
+      e.target.value = '';
+    }
+  };
+
   const handleSettingsSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -600,8 +702,16 @@ export default function Admin() {
     if (settingsFormData.aboutStoryContent?.trim()) {
       payload.aboutStoryContent = settingsFormData.aboutStoryContent.trim();
     }
+    const normalizedStoryImage = settingsFormData.aboutStoryImageUrl?.trim() ?? "";
+    if (normalizedStoryImage.length > 0) {
+      payload.aboutStoryImageUrl = normalizedStoryImage;
+    }
     if (settingsFormData.aboutCraftsmanshipContent?.trim()) {
       payload.aboutCraftsmanshipContent = settingsFormData.aboutCraftsmanshipContent.trim();
+    }
+    const normalizedCraftsmanshipImage = settingsFormData.aboutCraftsmanshipImageUrl?.trim() ?? "";
+    if (normalizedCraftsmanshipImage.length > 0) {
+      payload.aboutCraftsmanshipImageUrl = normalizedCraftsmanshipImage;
     }
     if (settingsFormData.aboutEthicalContent?.trim()) {
       payload.aboutEthicalContent = settingsFormData.aboutEthicalContent.trim();
@@ -1307,48 +1417,136 @@ export default function Admin() {
 
                   <div className="border-t pt-6">
                     <h3 className="text-lg font-semibold mb-4">Brand Story</h3>
-                    <div>
-                      <Label>Story Content</Label>
-                      <div className="mt-2 border rounded-md overflow-hidden">
-                        <ReactQuill
-                          theme="snow"
-                          value={settingsFormData.aboutStoryContent}
-                          onChange={(value) => setSettingsFormData({ ...settingsFormData, aboutStoryContent: value })}
-                          placeholder="Tell your brand's story..."
-                          modules={{
-                            toolbar: [
-                              [{ 'header': [1, 2, 3, false] }],
-                              ['bold', 'italic', 'underline'],
-                              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                              ['link'],
-                              ['clean']
-                            ]
-                          }}
-                        />
+                    <div className="space-y-4">
+                      <div>
+                        <Label>Story Content</Label>
+                        <div className="mt-2 border rounded-md overflow-hidden">
+                          <ReactQuill
+                            theme="snow"
+                            value={settingsFormData.aboutStoryContent}
+                            onChange={(value) => setSettingsFormData({ ...settingsFormData, aboutStoryContent: value })}
+                            placeholder="Tell your brand's story..."
+                            modules={{
+                              toolbar: [
+                                [{ 'header': [1, 2, 3, false] }],
+                                ['bold', 'italic', 'underline'],
+                                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                                ['link'],
+                                ['clean']
+                              ]
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label htmlFor="about-story-image">Story Image URL</Label>
+                        <div className="flex gap-2 mt-2">
+                          <Input
+                            id="about-story-image"
+                            value={settingsFormData.aboutStoryImageUrl}
+                            onChange={(e) => setSettingsFormData({ ...settingsFormData, aboutStoryImageUrl: e.target.value })}
+                            placeholder="https://example.com/story-image.jpg"
+                            data-testid="input-about-story-image"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => document.getElementById('story-image-upload')?.click()}
+                            disabled={isUploadingStoryImage}
+                            data-testid="button-upload-story-image"
+                          >
+                            {isUploadingStoryImage ? "Uploading..." : "Upload"}
+                          </Button>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleStoryImageUpload}
+                            disabled={isUploadingStoryImage}
+                            className="hidden"
+                            id="story-image-upload"
+                            data-testid="input-file-story-image"
+                          />
+                        </div>
+                        {settingsFormData.aboutStoryImageUrl && (
+                          <div className="mt-4">
+                            <p className="text-sm text-muted-foreground mb-2">Image Preview:</p>
+                            <div className="border rounded-lg p-2 bg-muted/30 max-w-xs max-h-48 flex items-center justify-center">
+                              <img
+                                src={settingsFormData.aboutStoryImageUrl}
+                                alt="Story image preview"
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
 
                   <div className="border-t pt-6">
                     <h3 className="text-lg font-semibold mb-4">Craftsmanship</h3>
-                    <div>
-                      <Label>Craftsmanship Content</Label>
-                      <div className="mt-2 border rounded-md overflow-hidden">
-                        <ReactQuill
-                          theme="snow"
-                          value={settingsFormData.aboutCraftsmanshipContent}
-                          onChange={(value) => setSettingsFormData({ ...settingsFormData, aboutCraftsmanshipContent: value })}
-                          placeholder="Describe your jewelry-making process..."
-                          modules={{
-                            toolbar: [
-                              [{ 'header': [1, 2, 3, false] }],
-                              ['bold', 'italic', 'underline'],
-                              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                              ['link'],
-                              ['clean']
-                            ]
-                          }}
-                        />
+                    <div className="space-y-4">
+                      <div>
+                        <Label>Craftsmanship Content</Label>
+                        <div className="mt-2 border rounded-md overflow-hidden">
+                          <ReactQuill
+                            theme="snow"
+                            value={settingsFormData.aboutCraftsmanshipContent}
+                            onChange={(value) => setSettingsFormData({ ...settingsFormData, aboutCraftsmanshipContent: value })}
+                            placeholder="Describe your jewelry-making process..."
+                            modules={{
+                              toolbar: [
+                                [{ 'header': [1, 2, 3, false] }],
+                                ['bold', 'italic', 'underline'],
+                                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                                ['link'],
+                                ['clean']
+                              ]
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label htmlFor="about-craftsmanship-image">Craftsmanship Image URL</Label>
+                        <div className="flex gap-2 mt-2">
+                          <Input
+                            id="about-craftsmanship-image"
+                            value={settingsFormData.aboutCraftsmanshipImageUrl}
+                            onChange={(e) => setSettingsFormData({ ...settingsFormData, aboutCraftsmanshipImageUrl: e.target.value })}
+                            placeholder="https://example.com/craftsmanship-image.jpg"
+                            data-testid="input-about-craftsmanship-image"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => document.getElementById('craftsmanship-image-upload')?.click()}
+                            disabled={isUploadingCraftsmanshipImage}
+                            data-testid="button-upload-craftsmanship-image"
+                          >
+                            {isUploadingCraftsmanshipImage ? "Uploading..." : "Upload"}
+                          </Button>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleCraftsmanshipImageUpload}
+                            disabled={isUploadingCraftsmanshipImage}
+                            className="hidden"
+                            id="craftsmanship-image-upload"
+                            data-testid="input-file-craftsmanship-image"
+                          />
+                        </div>
+                        {settingsFormData.aboutCraftsmanshipImageUrl && (
+                          <div className="mt-4">
+                            <p className="text-sm text-muted-foreground mb-2">Image Preview:</p>
+                            <div className="border rounded-lg p-2 bg-muted/30 max-w-xs max-h-48 flex items-center justify-center">
+                              <img
+                                src={settingsFormData.aboutCraftsmanshipImageUrl}
+                                alt="Craftsmanship image preview"
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
