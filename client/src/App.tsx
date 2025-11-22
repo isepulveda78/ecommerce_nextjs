@@ -15,6 +15,8 @@ import Admin from "@/pages/Admin";
 import Account from "@/pages/Account";
 import Contact from "@/pages/Contact";
 import About from "@/pages/About";
+import Login from "@/pages/Login";
+import Signup from "@/pages/Signup";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
@@ -125,6 +127,8 @@ function Router() {
             component={() => <Checkout cartItems={cartItems} onOrderComplete={handleOrderComplete} />} 
           />
           <Route path="/order-confirmation/:id" component={OrderConfirmation} />
+          <Route path="/login" component={Login} />
+          <Route path="/signup" component={Signup} />
           <Route path="/admin" component={Admin} />
           <Route path="/account" component={Account} />
           <Route path="/contact" component={Contact} />
