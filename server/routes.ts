@@ -7,7 +7,7 @@ import createDOMPurify from "dompurify";
 import { storage } from "./storage";
 import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema, insertSiteSettingsSchema } from "@shared/schema";
 import { z } from "zod";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated } from "./auth";
 
 const window = new JSDOM('').window;
 const DOMPurify = createDOMPurify(window as any);
@@ -55,17 +55,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Seed products on startup
   await storage.seedProducts();
 
-  // Auth endpoint
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
-    }
-  });
 
   // Admin Category Management (Protected)
   app.get("/api/admin/categories", isAuthenticated, async (req, res) => {

@@ -84,24 +84,34 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
                     Admin
                   </Button>
                 </Link>
-                <a href="/api/logout">
-                  <Button variant="ghost" data-testid="link-logout">
-                    Logout
+                <Link href="/account">
+                  <Button variant="ghost" data-testid="link-account">
+                    Account
                   </Button>
-                </a>
+                </Link>
+                <Button 
+                  variant="ghost" 
+                  data-testid="button-logout"
+                  onClick={async () => {
+                    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+                    window.location.href = "/";
+                  }}
+                >
+                  Logout
+                </Button>
               </>
             ) : (
               <>
-                <a href="/api/login">
+                <Link href="/login">
                   <Button variant="ghost" data-testid="link-login">
                     Login
                   </Button>
-                </a>
-                <a href="/api/login">
+                </Link>
+                <Link href="/signup">
                   <Button variant="ghost" data-testid="link-sign-up">
                     Sign Up
                   </Button>
-                </a>
+                </Link>
               </>
             )}
           </nav>
@@ -167,20 +177,32 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
                       Admin
                     </Button>
                   </Link>
-                  <a href="/api/logout">
-                    <Button 
-                      variant="ghost" 
-                      className="w-full justify-start"
+                  <Link href="/account">
+                    <Button
+                      variant="ghost"
+                      className={`w-full justify-start ${location === "/account" ? "bg-accent" : ""}`}
                       onClick={() => setMobileMenuOpen(false)}
-                      data-testid="mobile-link-logout"
+                      data-testid="mobile-link-account"
                     >
-                      Logout
+                      Account
                     </Button>
-                  </a>
+                  </Link>
+                  <Button 
+                    variant="ghost" 
+                    className="w-full justify-start"
+                    onClick={async () => {
+                      setMobileMenuOpen(false);
+                      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+                      window.location.href = "/";
+                    }}
+                    data-testid="mobile-button-logout"
+                  >
+                    Logout
+                  </Button>
                 </>
               ) : (
                 <>
-                  <a href="/api/login">
+                  <Link href="/login">
                     <Button 
                       variant="ghost" 
                       className="w-full justify-start"
@@ -189,8 +211,8 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
                     >
                       Login
                     </Button>
-                  </a>
-                  <a href="/api/login">
+                  </Link>
+                  <Link href="/signup">
                     <Button 
                       variant="ghost" 
                       className="w-full justify-start"
@@ -199,7 +221,7 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
                     >
                       Sign Up
                     </Button>
-                  </a>
+                  </Link>
                 </>
               )}
             </div>
