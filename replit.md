@@ -19,6 +19,7 @@ Preferred communication style: Simple, everyday language.
 ### Backend
 - **Framework:** Express.js with Node.js and TypeScript, using ESM.
 - **API:** RESTful JSON API with error handling and request logging.
+- **Authentication:** Custom email/password authentication using Passport.js with local strategy, bcrypt for password hashing (10 salt rounds), PostgreSQL session store, dedicated API validation schemas (signupSchema, loginSchema).
 - **Storage:** In-memory storage for development, abstract `IStorage` interface, Drizzle ORM for PostgreSQL (configured).
 - **Database Schema:** Users, Categories, Products, Orders, and Order Items tables with UUIDs and precise decimal types for currency.
 
@@ -38,6 +39,7 @@ Preferred communication style: Simple, everyday language.
 - **Product Catalog:** Server-side filtering (category, metal, search, price), dynamic category loading, pagination, product detail pages, stock indicators.
 - **Shopping Cart:** Side drawer, real-time quantity updates, item removal, subtotal calculation, LocalStorage persistence.
 - **Checkout Flow:** Multi-step form, Stripe Payment Element, order confirmation, Zod validation.
+- **Authentication System:** Custom email/password authentication with minimalist login/signup pages (no logos), password requirements (min 8 characters), optional name fields, session persistence using PostgreSQL, bcrypt password hashing, Zod validation.
 - **Customer Account:** Dedicated page (`/account`) for authenticated users to view profile and order history, with authentication guard.
 - **Contact Page:** Form with validation, success notifications, contact information, store hours, "Why Choose Us" section.
 - **About Page:** Dynamic content (hero, brand story, values, craftsmanship, ethical sourcing), rich text editing, image uploads, server-side HTML sanitization (DOMPurify).
