@@ -30,21 +30,24 @@ export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
-}).extend({
+});
+
+export const signupSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8),
-  firstName: z.string().min(1).optional(),
-  lastName: z.string().min(1).optional(),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  firstName: z.string().optional().or(z.literal("")),
+  lastName: z.string().optional().or(z.literal("")),
 });
 
 export const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1),
+  password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type SignupData = z.infer<typeof signupSchema>;
 export type LoginCredentials = z.infer<typeof loginSchema>;
 
 // Categories table

@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertUserSchema, type InsertUser } from "@shared/schema";
+import { signupSchema, type SignupData } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -21,8 +21,8 @@ export default function Signup() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
-  const form = useForm<InsertUser>({
-    resolver: zodResolver(insertUserSchema),
+  const form = useForm<SignupData>({
+    resolver: zodResolver(signupSchema),
     defaultValues: {
       email: "",
       password: "",
@@ -32,7 +32,7 @@ export default function Signup() {
   });
 
   const signupMutation = useMutation({
-    mutationFn: async (data: InsertUser) => {
+    mutationFn: async (data: SignupData) => {
       const res = await apiRequest("POST", "/api/auth/signup", data);
       return res;
     },
@@ -53,7 +53,7 @@ export default function Signup() {
     },
   });
 
-  const onSubmit = (data: InsertUser) => {
+  const onSubmit = (data: SignupData) => {
     signupMutation.mutate(data);
   };
 

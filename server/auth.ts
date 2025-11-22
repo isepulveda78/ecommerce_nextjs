@@ -5,7 +5,8 @@ import session from "express-session";
 import type { Express, RequestHandler } from "express";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
-import type { User } from "@shared/schema";
+import { signupSchema, loginSchema, type User } from "@shared/schema";
+import { z } from "zod";
 
 const SALT_ROUNDS = 10;
 
@@ -77,7 +78,8 @@ export async function setupAuth(app: Express) {
 
   app.post("/api/auth/signup", async (req, res, next) => {
     try {
-      const { email, password, firstName, lastName } = req.body;
+      const validatedData = signupSchema.parse(req.body);
+      const { email, password, firstName, lastName } = validatedData;
 
       const existingUser = await storage.getUserByEmail(email);
       if (existingUser) {
@@ -100,12 +102,24 @@ export async function setupAuth(app: Express) {
         return res.json({ id: user.id, email: user.email });
       });
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
       console.error("Signup error:", error);
       res.status(500).json({ message: "Failed to create account" });
     }
   });
 
   app.post("/api/auth/login", (req, res, next) => {
+    try {
+      loginSchema.parse(req.body);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      return res.status(500).json({ message: "Validation error" });
+    }
+
     passport.authenticate("local", (err: any, user: User | false, info: any) => {
       if (err) {
         return next(err);
