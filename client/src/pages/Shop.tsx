@@ -21,17 +21,15 @@ interface ProductsResult {
 
 export default function Shop({ onAddToCart, initialCategory = "all" }: ShopProps) {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [selectedMetal, setSelectedMetal] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
   const { data, isLoading } = useQuery<ProductsResult>({
-    queryKey: ["/api/products", selectedCategory, selectedMetal, searchQuery, currentPage],
+    queryKey: ["/api/products", selectedCategory, searchQuery, currentPage],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedCategory !== "all") params.append("category", selectedCategory);
-      if (selectedMetal !== "all") params.append("metal", selectedMetal);
       if (searchQuery) params.append("search", searchQuery);
       params.append("page", currentPage.toString());
       params.append("limit", "12");
@@ -90,8 +88,6 @@ export default function Shop({ onAddToCart, initialCategory = "all" }: ShopProps
             <CategoryFilter
               selectedCategory={selectedCategory}
               onCategoryChange={(category) => handleFilterChange(() => setSelectedCategory(category))}
-              selectedMetal={selectedMetal}
-              onMetalChange={(metal) => handleFilterChange(() => setSelectedMetal(metal))}
             />
           </aside>
 
