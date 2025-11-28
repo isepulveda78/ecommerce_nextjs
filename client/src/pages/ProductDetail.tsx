@@ -1,9 +1,10 @@
+import { useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, ShieldCheck, Truck, RefreshCcw } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Truck, RefreshCcw, ZoomIn } from "lucide-react";
 import { Link } from "wouter";
 import type { Product } from "@shared/schema";
 
@@ -14,6 +15,17 @@ interface ProductDetailProps {
 export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
   const [, params] = useRoute("/product/:id");
   const productId = params?.id;
+  const [isZooming, setIsZooming] = useState(false);
+  const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
+  const imageContainerRef = useRef<HTMLDivElement>(null);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!imageContainerRef.current) return;
+    const rect = imageContainerRef.current.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setZoomPosition({ x, y });
+  };
 
   const { data: product, isLoading } = useQuery<Product>({
     queryKey: ["/api/products", productId],
@@ -74,14 +86,36 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Product Image */}
-          <div className="aspect-square overflow-hidden rounded-lg bg-muted">
+          {/* Product Image with Zoom */}
+          <div 
+            ref={imageContainerRef}
+            className="aspect-square overflow-hidden rounded-lg bg-muted relative cursor-zoom-in group"
+            onMouseEnter={() => setIsZooming(true)}
+            onMouseLeave={() => setIsZooming(false)}
+            onMouseMove={handleMouseMove}
+          >
             <img
               src={product.imageUrl}
               alt={product.name}
               className="w-full h-full object-cover"
               data-testid="img-product-detail"
             />
+            {/* Zoom indicator */}
+            <div className="absolute bottom-3 right-3 bg-background/80 backdrop-blur-sm rounded-full p-2 opacity-70 group-hover:opacity-100 transition-opacity pointer-events-none">
+              <ZoomIn className="h-4 w-4" />
+            </div>
+            {/* Zoomed image overlay */}
+            {isZooming && (
+              <div 
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  backgroundImage: `url(${product.imageUrl})`,
+                  backgroundPosition: `${zoomPosition.x}% ${zoomPosition.y}%`,
+                  backgroundSize: '200%',
+                  backgroundRepeat: 'no-repeat',
+                }}
+              />
+            )}
           </div>
 
           {/* Product Details */}
