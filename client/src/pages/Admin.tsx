@@ -43,6 +43,7 @@ export default function Admin() {
     category: "",
     metal: "gold",
     imageUrl: "",
+    images: [],
     stock: 10,
   });
 
@@ -370,6 +371,7 @@ export default function Admin() {
       category: "",
       metal: "gold",
       imageUrl: "",
+      images: [],
       stock: 10,
     });
     setEditingProduct(null);
@@ -384,6 +386,7 @@ export default function Admin() {
       category: product.category,
       metal: product.metal,
       imageUrl: product.imageUrl,
+      images: product.images || [],
       stock: product.stock,
     });
     setIsProductDialogOpen(true);
@@ -434,7 +437,7 @@ export default function Admin() {
     return name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
   };
 
-  // Image upload handler
+  // Image upload handler for main image
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -468,7 +471,7 @@ export default function Admin() {
       setProductFormData({ ...productFormData, imageUrl: response.url });
       toast({
         title: "Image uploaded successfully!",
-        description: "The image URL has been set",
+        description: "The main image URL has been set",
       });
     } catch (error: any) {
       toast({
@@ -480,6 +483,62 @@ export default function Admin() {
       setIsUploading(false);
       e.target.value = '';
     }
+  };
+
+  // Additional images upload handler
+  const handleAdditionalImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "Image must be less than 10MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await apiRequest("POST", "/api/admin/upload-image", formData);
+
+      const currentImages = productFormData.images || [];
+      setProductFormData({ ...productFormData, images: [...currentImages, response.url] });
+      toast({
+        title: "Image added!",
+        description: "Additional image has been added",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  // Remove additional image
+  const handleRemoveAdditionalImage = (index: number) => {
+    const currentImages = productFormData.images || [];
+    const newImages = currentImages.filter((_, i) => i !== index);
+    setProductFormData({ ...productFormData, images: newImages });
   };
 
   // Hero image upload handler for settings
@@ -900,7 +959,7 @@ export default function Admin() {
                       </div>
                       {productFormData.imageUrl && (
                         <div className="mt-3">
-                          <p className="text-sm text-muted-foreground mb-2">Preview:</p>
+                          <p className="text-sm text-muted-foreground mb-2">Main Image Preview:</p>
                           <div className="w-32 h-32 border rounded-md overflow-hidden bg-muted">
                             <img
                               src={productFormData.imageUrl}
@@ -919,6 +978,59 @@ export default function Admin() {
                               Image failed to load. Use the Upload button instead.
                             </div>
                           </div>
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <Label>Additional Images (Gallery)</Label>
+                      <p className="text-sm text-muted-foreground mb-2">Add more images to create a product gallery</p>
+                      <div className="flex items-center gap-3 mb-3">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleAdditionalImageUpload}
+                          disabled={isUploading}
+                          className="hidden"
+                          id="additional-image-upload"
+                        />
+                        <label htmlFor="additional-image-upload">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isUploading}
+                            asChild
+                            data-testid="button-add-additional-image"
+                          >
+                            <span>
+                              <Plus className="w-4 h-4 mr-2" />
+                              {isUploading ? "Uploading..." : "Add Image"}
+                            </span>
+                          </Button>
+                        </label>
+                      </div>
+                      {productFormData.images && productFormData.images.length > 0 && (
+                        <div className="grid grid-cols-4 gap-2">
+                          {productFormData.images.map((url, index) => (
+                            <div key={index} className="relative group">
+                              <div className="w-full aspect-square border rounded-md overflow-hidden bg-muted">
+                                <img
+                                  src={url}
+                                  alt={`Gallery ${index + 1}`}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="icon"
+                                className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={() => handleRemoveAdditionalImage(index)}
+                                data-testid={`button-remove-image-${index}`}
+                              >
+                                <X className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          ))}
                         </div>
                       )}
                     </div>

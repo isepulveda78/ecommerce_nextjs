@@ -1,10 +1,10 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, ShieldCheck, Truck, RefreshCcw, ZoomIn } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Truck, RefreshCcw, ZoomIn, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
 import type { Product } from "@shared/schema";
 
@@ -17,6 +17,7 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
   const productId = params?.id;
   const [isZooming, setIsZooming] = useState(false);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const imageContainerRef = useRef<HTMLDivElement>(null);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -86,36 +87,108 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Product Image with Zoom */}
-          <div 
-            ref={imageContainerRef}
-            className="aspect-square overflow-hidden rounded-lg bg-muted relative cursor-zoom-in group"
-            onMouseEnter={() => setIsZooming(true)}
-            onMouseLeave={() => setIsZooming(false)}
-            onMouseMove={handleMouseMove}
-          >
-            <img
-              src={product.imageUrl}
-              alt={product.name}
-              className="w-full h-full object-cover"
-              data-testid="img-product-detail"
-            />
-            {/* Zoom indicator */}
-            <div className="absolute bottom-3 right-3 bg-background/80 backdrop-blur-sm rounded-full p-2 opacity-70 group-hover:opacity-100 transition-opacity pointer-events-none">
-              <ZoomIn className="h-4 w-4" />
+          {/* Product Image with Zoom and Gallery */}
+          <div className="space-y-4">
+            {/* Main Image */}
+            <div 
+              ref={imageContainerRef}
+              className="aspect-square overflow-hidden rounded-lg bg-muted relative cursor-zoom-in group"
+              onMouseEnter={() => setIsZooming(true)}
+              onMouseLeave={() => setIsZooming(false)}
+              onMouseMove={handleMouseMove}
+            >
+              {(() => {
+                const allImages = [product.imageUrl, ...(product.images || [])];
+                const currentImage = allImages[selectedImageIndex] || product.imageUrl;
+                return (
+                  <>
+                    <img
+                      src={currentImage}
+                      alt={product.name}
+                      className="w-full h-full object-cover"
+                      data-testid="img-product-detail"
+                    />
+                    {/* Zoom indicator */}
+                    <div className="absolute bottom-3 right-3 bg-background/80 backdrop-blur-sm rounded-full p-2 opacity-70 group-hover:opacity-100 transition-opacity pointer-events-none">
+                      <ZoomIn className="h-4 w-4" />
+                    </div>
+                    {/* Zoomed image overlay */}
+                    {isZooming && (
+                      <div 
+                        className="absolute inset-0 pointer-events-none"
+                        style={{
+                          backgroundImage: `url(${currentImage})`,
+                          backgroundPosition: `${zoomPosition.x}% ${zoomPosition.y}%`,
+                          backgroundSize: '200%',
+                          backgroundRepeat: 'no-repeat',
+                        }}
+                      />
+                    )}
+                    {/* Navigation arrows for multiple images */}
+                    {allImages.length > 1 && (
+                      <>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full opacity-0 group-hover:opacity-90 transition-opacity"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedImageIndex((prev) => 
+                              prev === 0 ? allImages.length - 1 : prev - 1
+                            );
+                          }}
+                          data-testid="button-prev-image"
+                        >
+                          <ChevronLeft className="h-5 w-5" />
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full opacity-0 group-hover:opacity-90 transition-opacity"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedImageIndex((prev) => 
+                              prev === allImages.length - 1 ? 0 : prev + 1
+                            );
+                          }}
+                          data-testid="button-next-image"
+                        >
+                          <ChevronRight className="h-5 w-5" />
+                        </Button>
+                      </>
+                    )}
+                  </>
+                );
+              })()}
             </div>
-            {/* Zoomed image overlay */}
-            {isZooming && (
-              <div 
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  backgroundImage: `url(${product.imageUrl})`,
-                  backgroundPosition: `${zoomPosition.x}% ${zoomPosition.y}%`,
-                  backgroundSize: '200%',
-                  backgroundRepeat: 'no-repeat',
-                }}
-              />
-            )}
+
+            {/* Thumbnail Gallery */}
+            {(() => {
+              const allImages = [product.imageUrl, ...(product.images || [])];
+              if (allImages.length <= 1) return null;
+              return (
+                <div className="flex gap-2 overflow-x-auto pb-2">
+                  {allImages.map((img, index) => (
+                    <button
+                      key={index}
+                      className={`flex-shrink-0 w-20 h-20 rounded-md overflow-hidden border-2 transition-all ${
+                        selectedImageIndex === index 
+                          ? 'border-primary ring-2 ring-primary/20' 
+                          : 'border-transparent hover:border-muted-foreground/30'
+                      }`}
+                      onClick={() => setSelectedImageIndex(index)}
+                      data-testid={`button-thumbnail-${index}`}
+                    >
+                      <img
+                        src={img}
+                        alt={`${product.name} view ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Product Details */}
