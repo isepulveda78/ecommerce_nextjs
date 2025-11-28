@@ -20,6 +20,7 @@ import Signup from "@/pages/Signup";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
+import SEO from "@/components/SEO";
 import type { Product, CartItem } from "@shared/schema";
 
 function Router() {
@@ -103,6 +104,7 @@ function Router() {
 
   return (
     <div className="flex flex-col min-h-screen">
+      <SEO />
       <Header cartItemCount={cartItemCount} onCartClick={() => setIsCartOpen(true)} />
       <CartDrawer
         isOpen={isCartOpen}

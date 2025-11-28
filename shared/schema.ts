@@ -153,6 +153,8 @@ export const siteSettings = pgTable("site_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   heroImageUrl: text("hero_image_url"),
   logoUrl: text("logo_url"),
+  siteTitle: text("site_title"),
+  siteDescription: text("site_description"),
   aboutHeroTitle: text("about_hero_title"),
   aboutHeroSubtitle: text("about_hero_subtitle"),
   aboutStoryContent: text("about_story_content"),
@@ -169,6 +171,8 @@ export const insertSiteSettingsSchema = createInsertSchema(siteSettings).omit({
 }).extend({
   heroImageUrl: z.string().url().max(2000).optional().or(z.literal("")),
   logoUrl: z.string().url().max(2000).optional().or(z.literal("")),
+  siteTitle: z.string().max(100).optional().or(z.literal("")),
+  siteDescription: z.string().max(300).optional().or(z.literal("")),
   aboutHeroTitle: z.string().max(200).optional().or(z.literal("")),
   aboutHeroSubtitle: z.string().max(500).optional().or(z.literal("")),
   aboutStoryContent: z.string().max(10000).optional().or(z.literal("")),

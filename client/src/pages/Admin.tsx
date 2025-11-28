@@ -70,6 +70,8 @@ export default function Admin() {
   const [settingsFormData, setSettingsFormData] = useState({
     heroImageUrl: "",
     logoUrl: "",
+    siteTitle: "",
+    siteDescription: "",
     aboutHeroTitle: "",
     aboutHeroSubtitle: "",
     aboutStoryContent: "",
@@ -144,6 +146,8 @@ export default function Admin() {
       setSettingsFormData({
         heroImageUrl: settings.heroImageUrl || "",
         logoUrl: settings.logoUrl || "",
+        siteTitle: settings.siteTitle || "",
+        siteDescription: settings.siteDescription || "",
         aboutHeroTitle: settings.aboutHeroTitle || "",
         aboutHeroSubtitle: settings.aboutHeroSubtitle || "",
         aboutStoryContent: settings.aboutStoryContent || "",
@@ -781,6 +785,10 @@ export default function Admin() {
     if (normalizedLogo.length > 0) {
       payload.logoUrl = normalizedLogo;
     }
+    
+    // SEO fields - always include to allow clearing
+    payload.siteTitle = settingsFormData.siteTitle?.trim() ?? "";
+    payload.siteDescription = settingsFormData.siteDescription?.trim() ?? "";
     
     // About page fields
     if (settingsFormData.aboutHeroTitle?.trim()) {
@@ -1513,6 +1521,44 @@ export default function Admin() {
                           </div>
                         </div>
                       )}
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-6">
+                    <h3 className="text-lg font-semibold mb-4">SEO Settings</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      These settings help your site appear in search engines
+                    </p>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="site-title">Site Title</Label>
+                        <Input
+                          id="site-title"
+                          value={settingsFormData.siteTitle}
+                          onChange={(e) => setSettingsFormData({ ...settingsFormData, siteTitle: e.target.value })}
+                          placeholder="Elegance Jewelry - Handcrafted Fine Jewelry"
+                          maxLength={100}
+                          data-testid="input-site-title"
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {settingsFormData.siteTitle.length}/100 characters - This appears in browser tabs and search results
+                        </p>
+                      </div>
+                      <div>
+                        <Label htmlFor="site-description">Site Description</Label>
+                        <Textarea
+                          id="site-description"
+                          value={settingsFormData.siteDescription}
+                          onChange={(e) => setSettingsFormData({ ...settingsFormData, siteDescription: e.target.value })}
+                          placeholder="Discover exquisite handcrafted jewelry pieces. Shop our collection of unique rings, necklaces, bracelets, and earrings made with premium materials."
+                          maxLength={300}
+                          rows={3}
+                          data-testid="input-site-description"
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {settingsFormData.siteDescription.length}/300 characters - This appears in search engine results
+                        </p>
+                      </div>
                     </div>
                   </div>
 
