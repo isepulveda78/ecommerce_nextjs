@@ -887,6 +887,29 @@ export default function Admin() {
                           {isUploading ? "Uploading to ImgBB..." : "Or paste URL directly above"}
                         </p>
                       </div>
+                      {productFormData.imageUrl && (
+                        <div className="mt-3">
+                          <p className="text-sm text-muted-foreground mb-2">Preview:</p>
+                          <div className="w-32 h-32 border rounded-md overflow-hidden bg-muted">
+                            <img
+                              src={productFormData.imageUrl}
+                              alt="Preview"
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).style.display = 'none';
+                                (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden');
+                              }}
+                              onLoad={(e) => {
+                                (e.target as HTMLImageElement).style.display = 'block';
+                                (e.target as HTMLImageElement).nextElementSibling?.classList.add('hidden');
+                              }}
+                            />
+                            <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground text-center p-2">
+                              Image failed to load. Use the Upload button instead.
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                     <div className="flex justify-end gap-2 pt-4">
                       <Button
