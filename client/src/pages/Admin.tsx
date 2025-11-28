@@ -38,6 +38,7 @@ export default function Admin() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [productFormData, setProductFormData] = useState<InsertProduct>({
     name: "",
+    slug: "",
     description: "",
     price: "",
     category: "",
@@ -46,6 +47,7 @@ export default function Admin() {
     images: [],
     stock: 10,
   });
+  const [productSlugManuallyEdited, setProductSlugManuallyEdited] = useState(false);
 
   // Product filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -370,6 +372,7 @@ export default function Admin() {
   const resetProductForm = () => {
     setProductFormData({
       name: "",
+      slug: "",
       description: "",
       price: "",
       category: "",
@@ -379,12 +382,14 @@ export default function Admin() {
       stock: 10,
     });
     setEditingProduct(null);
+    setProductSlugManuallyEdited(false);
   };
 
   const handleEditProduct = (product: Product) => {
     setEditingProduct(product);
     setProductFormData({
       name: product.name,
+      slug: product.slug,
       description: product.description,
       price: product.price,
       category: product.category,
@@ -393,13 +398,17 @@ export default function Admin() {
       images: product.images || [],
       stock: product.stock,
     });
+    setProductSlugManuallyEdited(true);
     setIsProductDialogOpen(true);
   };
 
   const handleDuplicateProduct = (product: Product) => {
     setEditingProduct(null);
+    const copyName = `${product.name} (Copy)`;
+    const copySlug = `${product.slug}-copy`;
     setProductFormData({
-      name: `${product.name} (Copy)`,
+      name: copyName,
+      slug: copySlug,
       description: product.description,
       price: product.price,
       category: product.category,
@@ -408,6 +417,7 @@ export default function Admin() {
       images: product.images || [],
       stock: product.stock,
     });
+    setProductSlugManuallyEdited(false);
     setIsProductDialogOpen(true);
   };
 
@@ -870,10 +880,33 @@ export default function Admin() {
                       <Input
                         id="name"
                         value={productFormData.name}
-                        onChange={(e) => setProductFormData({ ...productFormData, name: e.target.value })}
+                        onChange={(e) => {
+                          const newName = e.target.value;
+                          const newSlug = productSlugManuallyEdited 
+                            ? productFormData.slug 
+                            : newName.toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
+                          setProductFormData({ ...productFormData, name: newName, slug: newSlug });
+                        }}
                         required
                         data-testid="input-product-name"
                       />
+                    </div>
+                    <div>
+                      <Label htmlFor="slug">URL Slug</Label>
+                      <Input
+                        id="slug"
+                        value={productFormData.slug}
+                        onChange={(e) => {
+                          setProductSlugManuallyEdited(true);
+                          setProductFormData({ ...productFormData, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') });
+                        }}
+                        placeholder="product-url-slug"
+                        required
+                        data-testid="input-product-slug"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        This will appear in the URL: /product/{productFormData.slug || 'your-product-slug'}
+                      </p>
                     </div>
                     <div>
                       <Label htmlFor="description">Description</Label>

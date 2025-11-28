@@ -287,6 +287,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get single product by slug
+  app.get("/api/products/slug/:slug", async (req, res) => {
+    try {
+      const product = await storage.getProductBySlug(req.params.slug);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      res.json(product);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching product: " + error.message });
+    }
+  });
+
   // Get single product by ID
   app.get("/api/products/:id", async (req, res) => {
     try {

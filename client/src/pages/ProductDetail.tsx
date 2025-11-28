@@ -13,8 +13,8 @@ interface ProductDetailProps {
 }
 
 export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
-  const [, params] = useRoute("/product/:id");
-  const productId = params?.id;
+  const [, params] = useRoute("/product/:slug");
+  const productSlug = params?.slug;
   const [isZooming, setIsZooming] = useState(false);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -29,8 +29,8 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
   };
 
   const { data: product, isLoading } = useQuery<Product>({
-    queryKey: ["/api/products", productId],
-    enabled: !!productId,
+    queryKey: ["/api/products/slug", productSlug],
+    enabled: !!productSlug,
   });
 
   const formatPrice = (price: string) => {

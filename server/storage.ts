@@ -58,6 +58,7 @@ export interface IStorage {
   // Product methods
   getProducts(filters?: ProductFilters, pagination?: Pagination): Promise<ProductsResult>;
   getProduct(id: string): Promise<Product | undefined>;
+  getProductBySlug(slug: string): Promise<Product | undefined>;
   createProduct(product: InsertProduct): Promise<Product>;
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
   deleteProduct(id: string): Promise<void>;
@@ -81,6 +82,7 @@ export interface IStorage {
 const sampleProducts: InsertProduct[] = [
       {
         name: "Classic Diamond Solitaire",
+        slug: "classic-diamond-solitaire",
         description: "A timeless diamond solitaire engagement ring featuring a brilliant-cut diamond set in white gold. Perfect for celebrating your special moment with elegance and sophistication.",
         price: "2499.00",
         category: "rings",
@@ -90,6 +92,7 @@ const sampleProducts: InsertProduct[] = [
       },
       {
         name: "Delicate Gold Pendant",
+        slug: "delicate-gold-pendant",
         description: "An exquisite gold pendant necklace with a minimalist design. This elegant piece adds a touch of luxury to any outfit, perfect for everyday wear or special occasions.",
         price: "899.00",
         category: "necklaces",
@@ -99,6 +102,7 @@ const sampleProducts: InsertProduct[] = [
       },
       {
         name: "Silver Charm Bracelet",
+        slug: "silver-charm-bracelet",
         description: "A beautiful silver bracelet adorned with delicate charms. Each charm tells a story, making this piece perfect for commemorating life's precious moments.",
         price: "699.00",
         category: "bracelets",
@@ -108,6 +112,7 @@ const sampleProducts: InsertProduct[] = [
       },
       {
         name: "Pearl Drop Earrings",
+        slug: "pearl-drop-earrings",
         description: "Elegant pearl drop earrings set in gold. These classic earrings feature lustrous pearls that add sophistication and grace to any ensemble.",
         price: "549.00",
         category: "earrings",
@@ -117,6 +122,7 @@ const sampleProducts: InsertProduct[] = [
       },
       {
         name: "Rose Gold Wedding Band",
+        slug: "rose-gold-wedding-band",
         description: "A stunning rose gold wedding band with diamond accents. This romantic piece symbolizes eternal love with its warm tone and sparkling details.",
         price: "1899.00",
         category: "rings",
@@ -126,6 +132,7 @@ const sampleProducts: InsertProduct[] = [
       },
       {
         name: "Layered Gold Necklaces",
+        slug: "layered-gold-necklaces",
         description: "A set of layered gold necklaces with varying lengths. Modern and versatile, this set creates a trendy layered look that's perfect for any style.",
         price: "1299.00",
         category: "necklaces",
@@ -135,6 +142,7 @@ const sampleProducts: InsertProduct[] = [
       },
       {
         name: "Diamond Stud Earrings",
+        slug: "diamond-stud-earrings",
         description: "Classic diamond stud earrings in white gold setting. These timeless earrings feature brilliant-cut diamonds that add sparkle and elegance to any look.",
         price: "1599.00",
         category: "earrings",
@@ -144,6 +152,7 @@ const sampleProducts: InsertProduct[] = [
       },
       {
         name: "Platinum Eternity Band",
+        slug: "platinum-eternity-band",
         description: "An exquisite platinum eternity band featuring diamonds set all around. A symbol of endless love and commitment, perfect for anniversaries or as a wedding band.",
         price: "3299.00",
         category: "rings",
@@ -153,6 +162,7 @@ const sampleProducts: InsertProduct[] = [
       },
       {
         name: "Stained Glass Art Earrings",
+        slug: "stained-glass-art-earrings",
         description: "Exquisite handcrafted earrings featuring colorful stained glass panels in jewel tones. Each piece is a miniature work of art with translucent glass creating beautiful light effects. Silver setting with Art Nouveau inspired design.",
         price: "449.00",
         category: "earrings",
@@ -292,6 +302,11 @@ export class DatabaseStorage implements IStorage {
 
   async getProduct(id: string): Promise<Product | undefined> {
     const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product;
+  }
+
+  async getProductBySlug(slug: string): Promise<Product | undefined> {
+    const [product] = await db.select().from(products).where(eq(products.slug, slug));
     return product;
   }
 

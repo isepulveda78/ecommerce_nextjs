@@ -25,7 +25,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
 
   return (
     <Card className="group overflow-hidden hover-elevate transition-all duration-300" data-testid={`card-product-${product.id}`}>
-      <Link href={`/product/${product.id}`}>
+      <Link href={`/product/${product.slug}`}>
         <div className="relative aspect-square overflow-hidden bg-muted">
           <img
             src={product.imageUrl}
@@ -47,7 +47,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
       </Link>
       
       <div className="p-6">
-        <Link href={`/product/${product.id}`}>
+        <Link href={`/product/${product.slug}`}>
           <h3 className="font-semibold text-lg mb-2 hover:text-primary transition-colors" data-testid={`text-product-name-${product.id}`}>
             {product.name}
           </h3>

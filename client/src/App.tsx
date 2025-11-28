@@ -123,7 +123,7 @@ function Router() {
               <Shop onAddToCart={addToCart} initialCategory={params.category} />
             )} 
           />
-          <Route path="/product/:id" component={() => <ProductDetail onAddToCart={addToCart} />} />
+          <Route path="/product/:slug" component={() => <ProductDetail onAddToCart={addToCart} />} />
           <Route 
             path="/checkout" 
             component={() => <Checkout cartItems={cartItems} onOrderComplete={handleOrderComplete} />} 
