@@ -24,7 +24,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Pencil, Trash2, Plus, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Pencil, Trash2, Plus, Search, X, ChevronLeft, ChevronRight, Copy } from "lucide-react";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings } from "@shared/schema";
@@ -381,6 +381,21 @@ export default function Admin() {
     setEditingProduct(product);
     setProductFormData({
       name: product.name,
+      description: product.description,
+      price: product.price,
+      category: product.category,
+      metal: product.metal,
+      imageUrl: product.imageUrl,
+      images: product.images || [],
+      stock: product.stock,
+    });
+    setIsProductDialogOpen(true);
+  };
+
+  const handleDuplicateProduct = (product: Product) => {
+    setEditingProduct(null);
+    setProductFormData({
+      name: `${product.name} (Copy)`,
       description: product.description,
       price: product.price,
       category: product.category,
@@ -1217,7 +1232,17 @@ export default function Admin() {
                               <Button
                                 variant="ghost"
                                 size="icon"
+                                onClick={() => handleDuplicateProduct(product)}
+                                title="Duplicate product"
+                                data-testid={`button-duplicate-${product.id}`}
+                              >
+                                <Copy className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
                                 onClick={() => handleEditProduct(product)}
+                                title="Edit product"
                                 data-testid={`button-edit-${product.id}`}
                               >
                                 <Pencil className="h-4 w-4" />
@@ -1230,6 +1255,7 @@ export default function Admin() {
                                     deleteProductMutation.mutate(product.id);
                                   }
                                 }}
+                                title="Delete product"
                                 data-testid={`button-delete-${product.id}`}
                               >
                                 <Trash2 className="h-4 w-4" />
