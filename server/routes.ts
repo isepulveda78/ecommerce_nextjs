@@ -7,7 +7,7 @@ import createDOMPurify from "dompurify";
 import { storage } from "./storage";
 import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema, insertSiteSettingsSchema } from "@shared/schema";
 import { z } from "zod";
-import { setupAuth, isAuthenticated } from "./auth";
+import { setupAuth, isAuthenticated, isAdmin } from "./auth";
 
 const window = new JSDOM('').window;
 const DOMPurify = createDOMPurify(window as any);
@@ -57,7 +57,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
   // Admin Category Management (Protected)
-  app.get("/api/admin/categories", isAuthenticated, async (req, res) => {
+  app.get("/api/admin/categories", isAdmin, async (req, res) => {
     try {
       const categories = await storage.getCategories();
       res.json(categories);
@@ -66,7 +66,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/categories", isAuthenticated, async (req, res) => {
+  app.post("/api/admin/categories", isAdmin, async (req, res) => {
     try {
       const categoryData = insertCategorySchema.parse(req.body);
       const category = await storage.createCategory(categoryData);
@@ -79,7 +79,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/admin/categories/:id", isAuthenticated, async (req, res) => {
+  app.put("/api/admin/categories/:id", isAdmin, async (req, res) => {
     try {
       const categoryData = insertCategorySchema.partial().parse(req.body);
       const category = await storage.updateCategory(req.params.id, categoryData);
@@ -95,7 +95,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/admin/categories/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/admin/categories/:id", isAdmin, async (req, res) => {
     try {
       await storage.deleteCategory(req.params.id);
       res.json({ message: "Category deleted successfully" });
@@ -108,7 +108,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Image Upload (Protected)
-  app.post("/api/admin/upload-image", isAuthenticated, (req, res, next) => {
+  app.post("/api/admin/upload-image", isAdmin, (req, res, next) => {
     upload.single('image')(req, res, (err) => {
       if (err) {
         if (err instanceof multer.MulterError) {
@@ -169,7 +169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/admin/settings", isAuthenticated, async (req, res) => {
+  app.put("/api/admin/settings", isAdmin, async (req, res) => {
     try {
       const settingsData = insertSiteSettingsSchema.partial().parse(req.body);
       
@@ -195,7 +195,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin Product Management (Protected)
-  app.post("/api/admin/products", isAuthenticated, async (req, res) => {
+  app.post("/api/admin/products", isAdmin, async (req, res) => {
     try {
       const productData = insertProductSchema.parse(req.body);
       const product = await storage.createProduct(productData);
@@ -208,7 +208,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/admin/products/:id", isAuthenticated, async (req, res) => {
+  app.put("/api/admin/products/:id", isAdmin, async (req, res) => {
     try {
       const productData = insertProductSchema.partial().parse(req.body);
       const product = await storage.updateProduct(req.params.id, productData);
@@ -224,7 +224,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/admin/products/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/admin/products/:id", isAdmin, async (req, res) => {
     try {
       await storage.deleteProduct(req.params.id);
       res.json({ message: "Product deleted successfully" });

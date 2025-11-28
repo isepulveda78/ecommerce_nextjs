@@ -156,6 +156,7 @@ export async function setupAuth(app: Express) {
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
+      isAdmin: user.isAdmin === 1,
     });
   });
 }
@@ -163,6 +164,17 @@ export async function setupAuth(app: Express) {
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({ message: "Unauthorized" });
+  }
+  next();
+};
+
+export const isAdmin: RequestHandler = async (req, res, next) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+  const user = req.user as User;
+  if (user.isAdmin !== 1) {
+    return res.status(403).json({ message: "Admin access required" });
   }
   next();
 };
