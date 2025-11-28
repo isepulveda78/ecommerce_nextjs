@@ -877,7 +877,7 @@ export default function Admin() {
                     </div>
                     <div>
                       <Label htmlFor="description">Description</Label>
-                      <div className="mt-2 border rounded-md overflow-hidden" data-testid="input-product-description">
+                      <div className="mt-2 border rounded-md overflow-hidden [&_.ql-editor]:min-h-[200px]" data-testid="input-product-description">
                         <ReactQuill
                           theme="snow"
                           value={productFormData.description}
@@ -1552,7 +1552,8 @@ export default function Admin() {
                           onChange={(e) => setSettingsFormData({ ...settingsFormData, siteDescription: e.target.value })}
                           placeholder="Discover exquisite handcrafted jewelry pieces. Shop our collection of unique rings, necklaces, bracelets, and earrings made with premium materials."
                           maxLength={300}
-                          rows={3}
+                          rows={5}
+                          className="min-h-[120px]"
                           data-testid="input-site-description"
                         />
                         <p className="text-xs text-muted-foreground mt-1">
@@ -1679,7 +1680,7 @@ export default function Admin() {
                     <div className="space-y-4">
                       <div>
                         <Label>Story Content</Label>
-                        <div className="mt-2 border rounded-md overflow-hidden">
+                        <div className="mt-2 border rounded-md overflow-hidden [&_.ql-editor]:min-h-[250px]">
                           <ReactQuill
                             theme="snow"
                             value={settingsFormData.aboutStoryContent}
@@ -1747,7 +1748,7 @@ export default function Admin() {
                     <div className="space-y-4">
                       <div>
                         <Label>Craftsmanship Content</Label>
-                        <div className="mt-2 border rounded-md overflow-hidden">
+                        <div className="mt-2 border rounded-md overflow-hidden [&_.ql-editor]:min-h-[250px]">
                           <ReactQuill
                             theme="snow"
                             value={settingsFormData.aboutCraftsmanshipContent}
@@ -1814,7 +1815,7 @@ export default function Admin() {
                     <h3 className="text-lg font-semibold mb-4">Ethical Sourcing</h3>
                     <div>
                       <Label>Ethical Sourcing Content</Label>
-                      <div className="mt-2 border rounded-md overflow-hidden">
+                      <div className="mt-2 border rounded-md overflow-hidden [&_.ql-editor]:min-h-[250px]">
                         <ReactQuill
                           theme="snow"
                           value={settingsFormData.aboutEthicalContent}
