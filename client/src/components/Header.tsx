@@ -15,7 +15,7 @@ interface HeaderProps {
 export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAdmin } = useAuth();
   
   // Fetch site settings for logo
   const { data: settings } = useQuery<SiteSettings | null>({
@@ -75,15 +75,17 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
             ))}
             {isAuthenticated ? (
               <>
-                <Link href="/admin">
-                  <Button
-                    variant="ghost"
-                    className={location === "/admin" ? "bg-accent" : ""}
-                    data-testid="link-admin"
-                  >
-                    Admin
-                  </Button>
-                </Link>
+                {isAdmin && (
+                  <Link href="/admin">
+                    <Button
+                      variant="ghost"
+                      className={location === "/admin" ? "bg-accent" : ""}
+                      data-testid="link-admin"
+                    >
+                      Admin
+                    </Button>
+                  </Link>
+                )}
                 <Link href="/account">
                   <Button variant="ghost" data-testid="link-account">
                     Account
@@ -167,16 +169,18 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
               ))}
               {isAuthenticated ? (
                 <>
-                  <Link href="/admin">
-                    <Button
-                      variant="ghost"
-                      className={`w-full justify-start ${location === "/admin" ? "bg-accent" : ""}`}
-                      onClick={() => setMobileMenuOpen(false)}
-                      data-testid="mobile-link-admin"
-                    >
-                      Admin
-                    </Button>
-                  </Link>
+                  {isAdmin && (
+                    <Link href="/admin">
+                      <Button
+                        variant="ghost"
+                        className={`w-full justify-start ${location === "/admin" ? "bg-accent" : ""}`}
+                        onClick={() => setMobileMenuOpen(false)}
+                        data-testid="mobile-link-admin"
+                      >
+                        Admin
+                      </Button>
+                    </Link>
+                  )}
                   <Link href="/account">
                     <Button
                       variant="ghost"
