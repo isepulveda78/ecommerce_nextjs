@@ -198,6 +198,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/admin/products", isAdmin, async (req, res) => {
     try {
       const productData = insertProductSchema.parse(req.body);
+      // Sanitize HTML content from rich text editor
+      if (productData.description) {
+        productData.description = sanitizeRichTextContent(productData.description);
+      }
       const product = await storage.createProduct(productData);
       res.json(product);
     } catch (error: any) {
@@ -211,6 +215,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/admin/products/:id", isAdmin, async (req, res) => {
     try {
       const productData = insertProductSchema.partial().parse(req.body);
+      // Sanitize HTML content from rich text editor
+      if (productData.description) {
+        productData.description = sanitizeRichTextContent(productData.description);
+      }
       const product = await storage.updateProduct(req.params.id, productData);
       res.json(product);
     } catch (error: any) {

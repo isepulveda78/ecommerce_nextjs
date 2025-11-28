@@ -779,14 +779,23 @@ export default function Admin() {
                     </div>
                     <div>
                       <Label htmlFor="description">Description</Label>
-                      <Textarea
-                        id="description"
-                        value={productFormData.description}
-                        onChange={(e) => setProductFormData({ ...productFormData, description: e.target.value })}
-                        required
-                        rows={4}
-                        data-testid="input-product-description"
-                      />
+                      <div className="mt-2 border rounded-md overflow-hidden" data-testid="input-product-description">
+                        <ReactQuill
+                          theme="snow"
+                          value={productFormData.description}
+                          onChange={(value) => setProductFormData({ ...productFormData, description: value })}
+                          placeholder="Describe your product..."
+                          modules={{
+                            toolbar: [
+                              [{ 'header': [1, 2, 3, false] }],
+                              ['bold', 'italic', 'underline'],
+                              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                              ['link'],
+                              ['clean']
+                            ]
+                          }}
+                        />
+                      </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>

@@ -144,9 +144,11 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
 
               <div>
                 <h3 className="font-semibold mb-2">Description</h3>
-                <p className="text-muted-foreground leading-relaxed" data-testid="text-product-description">
-                  {product.description}
-                </p>
+                <div 
+                  className="text-muted-foreground leading-relaxed prose prose-sm dark:prose-invert max-w-none"
+                  dangerouslySetInnerHTML={{ __html: product.description }}
+                  data-testid="text-product-description"
+                />
               </div>
 
               <Separator />
