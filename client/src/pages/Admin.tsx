@@ -24,7 +24,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Pencil, Trash2, Plus, Search, X } from "lucide-react";
+import { Pencil, Trash2, Plus, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings } from "@shared/schema";
@@ -541,6 +541,22 @@ export default function Admin() {
     setProductFormData({ ...productFormData, images: newImages });
   };
 
+  // Move additional image left (decrease index)
+  const handleMoveImageLeft = (index: number) => {
+    if (index === 0) return;
+    const currentImages = [...(productFormData.images || [])];
+    [currentImages[index - 1], currentImages[index]] = [currentImages[index], currentImages[index - 1]];
+    setProductFormData({ ...productFormData, images: currentImages });
+  };
+
+  // Move additional image right (increase index)
+  const handleMoveImageRight = (index: number) => {
+    const currentImages = [...(productFormData.images || [])];
+    if (index === currentImages.length - 1) return;
+    [currentImages[index], currentImages[index + 1]] = [currentImages[index + 1], currentImages[index]];
+    setProductFormData({ ...productFormData, images: currentImages });
+  };
+
   // Hero image upload handler for settings
   const handleHeroImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1009,7 +1025,7 @@ export default function Admin() {
                         </label>
                       </div>
                       {productFormData.images && productFormData.images.length > 0 && (
-                        <div className="grid grid-cols-4 gap-2">
+                        <div className="grid grid-cols-4 gap-3">
                           {productFormData.images.map((url, index) => (
                             <div key={index} className="relative group">
                               <div className="w-full aspect-square border rounded-md overflow-hidden bg-muted">
@@ -1029,6 +1045,35 @@ export default function Admin() {
                               >
                                 <X className="w-3 h-3" />
                               </Button>
+                              {/* Move buttons */}
+                              <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="icon"
+                                  className="h-6 w-6"
+                                  onClick={() => handleMoveImageLeft(index)}
+                                  disabled={index === 0}
+                                  data-testid={`button-move-left-${index}`}
+                                >
+                                  <ChevronLeft className="w-3 h-3" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="icon"
+                                  className="h-6 w-6"
+                                  onClick={() => handleMoveImageRight(index)}
+                                  disabled={index === productFormData.images!.length - 1}
+                                  data-testid={`button-move-right-${index}`}
+                                >
+                                  <ChevronRight className="w-3 h-3" />
+                                </Button>
+                              </div>
+                              {/* Position indicator */}
+                              <div className="absolute top-1 left-1 bg-background/80 backdrop-blur-sm rounded px-1.5 py-0.5 text-xs font-medium">
+                                {index + 1}
+                              </div>
                             </div>
                           ))}
                         </div>
