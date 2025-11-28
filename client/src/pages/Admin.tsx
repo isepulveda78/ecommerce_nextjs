@@ -1711,7 +1711,7 @@ export default function Admin() {
                   <div className="border-t pt-6">
                     <h3 className="text-lg font-semibold mb-4">Brand Story</h3>
                     <div className="space-y-4">
-                      <div>
+                      <div className="relative z-10">
                         <Label>Story Content</Label>
                         <div className="mt-2 border rounded-md overflow-hidden [&_.ql-editor]:min-h-[250px]">
                           <ReactQuill
@@ -1731,7 +1731,7 @@ export default function Admin() {
                           />
                         </div>
                       </div>
-                      <div>
+                      <div className="relative z-0">
                         <Label htmlFor="about-story-image">Story Image URL</Label>
                         <div className="flex gap-2 mt-2">
                           <Input
@@ -1763,11 +1763,11 @@ export default function Admin() {
                         {settingsFormData.aboutStoryImageUrl && (
                           <div className="mt-4">
                             <p className="text-sm text-muted-foreground mb-2">Image Preview:</p>
-                            <div className="border rounded-lg p-2 bg-muted/30 max-w-xs max-h-48 flex items-center justify-center">
+                            <div className="border rounded-lg p-2 bg-muted/30 w-48 h-48 overflow-hidden">
                               <img
                                 src={settingsFormData.aboutStoryImageUrl}
                                 alt="Story image preview"
-                                className="max-h-full max-w-full object-contain"
+                                className="w-full h-full object-cover rounded"
                               />
                             </div>
                           </div>
@@ -1779,7 +1779,7 @@ export default function Admin() {
                   <div className="border-t pt-6">
                     <h3 className="text-lg font-semibold mb-4">Craftsmanship</h3>
                     <div className="space-y-4">
-                      <div>
+                      <div className="relative z-10">
                         <Label>Craftsmanship Content</Label>
                         <div className="mt-2 border rounded-md overflow-hidden [&_.ql-editor]:min-h-[250px]">
                           <ReactQuill
@@ -1799,7 +1799,7 @@ export default function Admin() {
                           />
                         </div>
                       </div>
-                      <div>
+                      <div className="relative z-0">
                         <Label htmlFor="about-craftsmanship-image">Craftsmanship Image URL</Label>
                         <div className="flex gap-2 mt-2">
                           <Input
@@ -1831,11 +1831,11 @@ export default function Admin() {
                         {settingsFormData.aboutCraftsmanshipImageUrl && (
                           <div className="mt-4">
                             <p className="text-sm text-muted-foreground mb-2">Image Preview:</p>
-                            <div className="border rounded-lg p-2 bg-muted/30 max-w-xs max-h-48 flex items-center justify-center">
+                            <div className="border rounded-lg p-2 bg-muted/30 w-48 h-48 overflow-hidden">
                               <img
                                 src={settingsFormData.aboutCraftsmanshipImageUrl}
                                 alt="Craftsmanship image preview"
-                                className="max-h-full max-w-full object-contain"
+                                className="w-full h-full object-cover rounded"
                               />
                             </div>
                           </div>
