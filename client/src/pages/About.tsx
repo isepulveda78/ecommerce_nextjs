@@ -71,16 +71,18 @@ export default function About() {
                 dangerouslySetInnerHTML={{ __html: storyContent }}
               />
             </div>
-            <div className="bg-muted/50 rounded-lg aspect-square flex items-center justify-center overflow-hidden">
-              {storyImageUrl ? (
-                <img
-                  src={storyImageUrl}
-                  alt="Our brand story"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <Gem className="h-32 w-32 text-primary/20" />
-              )}
+            <div className="flex justify-center lg:justify-end">
+              <div className="bg-muted/50 rounded-lg aspect-square flex items-center justify-center overflow-hidden w-full max-w-[320px] lg:max-w-[380px]">
+                {storyImageUrl ? (
+                  <img
+                    src={storyImageUrl}
+                    alt="Our brand story"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <Gem className="h-32 w-32 text-primary/20" />
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -137,16 +139,18 @@ export default function About() {
       <section className="py-16 md:py-24 px-6">
         <div className="max-w-[960px] mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div className="order-2 lg:order-1 bg-muted/50 rounded-lg aspect-square flex items-center justify-center overflow-hidden">
-              {craftsmanshipImageUrl ? (
-                <img
-                  src={craftsmanshipImageUrl}
-                  alt="Our craftsmanship"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <Heart className="h-32 w-32 text-primary/20" />
-              )}
+            <div className="order-2 lg:order-1 flex justify-center lg:justify-start">
+              <div className="bg-muted/50 rounded-lg aspect-square flex items-center justify-center overflow-hidden w-full max-w-[320px] lg:max-w-[380px]">
+                {craftsmanshipImageUrl ? (
+                  <img
+                    src={craftsmanshipImageUrl}
+                    alt="Our craftsmanship"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <Heart className="h-32 w-32 text-primary/20" />
+                )}
+              </div>
             </div>
             <div className="order-1 lg:order-2">
               <h2 className="font-serif text-3xl md:text-4xl font-medium mb-6">
