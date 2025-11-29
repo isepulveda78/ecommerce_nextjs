@@ -8,14 +8,17 @@ interface SEOProps {
 }
 
 export default function SEO({ title, description }: SEOProps) {
-  const { data: settings } = useQuery<SiteSettings | null>({
+  const { data: settings, isLoading } = useQuery<SiteSettings | null>({
     queryKey: ["/api/settings"],
     staleTime: 1000 * 60 * 5,
   });
 
   useEffect(() => {
-    const siteTitle = settings?.siteTitle || "Elegance Jewelry";
-    const siteDescription = settings?.siteDescription || "Discover exquisite handcrafted jewelry pieces";
+    // Wait for settings to load before setting meta tags
+    if (isLoading) return;
+    
+    const siteTitle = settings?.siteTitle || "Ringler Designs";
+    const siteDescription = settings?.siteDescription || "Handcrafted stained glass jewelry by Jessica Ringler";
 
     const pageTitle = title ? `${title} | ${siteTitle}` : siteTitle;
     document.title = pageTitle;
@@ -64,7 +67,7 @@ export default function SEO({ title, description }: SEOProps) {
       }
       appleTouchIcon.setAttribute("href", settings.faviconUrl);
     }
-  }, [settings, title, description]);
+  }, [settings, title, description, isLoading]);
 
   return null;
 }
