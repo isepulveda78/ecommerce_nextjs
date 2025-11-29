@@ -26,8 +26,8 @@ export default function SEO({ title, description }: SEOProps) {
 
     const finalDescription = description || siteDescription;
 
-    // Update meta description
-    const metaDescription = document.querySelector('meta[name="description"]');
+    // Update meta description - use id for more reliable selection
+    const metaDescription = document.getElementById("meta-description");
     if (metaDescription) {
       metaDescription.setAttribute("content", finalDescription);
     }
