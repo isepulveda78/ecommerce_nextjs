@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { injectSEOTags } from "./seo";
 
 const app = express();
 
@@ -15,6 +16,49 @@ app.use(express.json({
   }
 }));
 app.use(express.urlencoded({ extended: false }));
+
+// SEO injection middleware - intercepts HTML responses and injects meta tags
+app.use((req, res, next) => {
+  // Only intercept non-API HTML requests
+  if (req.path.startsWith("/api") || req.path.startsWith("/@") || req.path.includes(".")) {
+    return next();
+  }
+
+  const originalEnd = res.end;
+  let chunks: Buffer[] = [];
+
+  res.end = function(chunk?: any, encoding?: any, callback?: any): Response {
+    if (chunk) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    
+    const body = Buffer.concat(chunks).toString('utf8');
+    
+    // Only process HTML responses with our placeholders
+    if (body.includes('__SITE_TITLE__') || body.includes('__META_DESCRIPTION__')) {
+      injectSEOTags(body).then(injectedBody => {
+        res.setHeader('Content-Length', Buffer.byteLength(injectedBody));
+        originalEnd.call(res, injectedBody, 'utf8');
+      }).catch(() => {
+        originalEnd.call(res, body, 'utf8');
+      });
+      return res;
+    }
+    
+    return originalEnd.call(res, chunk, encoding, callback);
+  } as any;
+
+  // Intercept write to capture chunks
+  const originalWrite = res.write;
+  res.write = function(chunk: any, encoding?: any, callback?: any): boolean {
+    if (chunk) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    return true;
+  } as any;
+
+  next();
+});
 
 app.use((req, res, next) => {
   const start = Date.now();
