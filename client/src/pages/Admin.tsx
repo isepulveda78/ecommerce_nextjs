@@ -71,6 +71,8 @@ export default function Admin() {
   // Settings state
   const [settingsFormData, setSettingsFormData] = useState({
     heroImageUrl: "",
+    heroTitle: "",
+    heroSubtitle: "",
     logoUrl: "",
     siteTitle: "",
     siteDescription: "",
@@ -147,6 +149,8 @@ export default function Admin() {
     if (settings) {
       setSettingsFormData({
         heroImageUrl: settings.heroImageUrl || "",
+        heroTitle: settings.heroTitle || "",
+        heroSubtitle: settings.heroSubtitle || "",
         logoUrl: settings.logoUrl || "",
         siteTitle: settings.siteTitle || "",
         siteDescription: settings.siteDescription || "",
@@ -789,6 +793,10 @@ export default function Admin() {
     if (normalizedHero.length > 0) {
       payload.heroImageUrl = normalizedHero;
     }
+    
+    // Hero text fields - always include to allow clearing
+    payload.heroTitle = settingsFormData.heroTitle?.trim() ?? "";
+    payload.heroSubtitle = settingsFormData.heroSubtitle?.trim() ?? "";
     
     // Normalize the logo URL: trim whitespace and validate
     const normalizedLogo = settingsFormData.logoUrl?.trim() ?? "";
@@ -1546,14 +1554,46 @@ export default function Admin() {
                               className="w-full h-full object-cover"
                             />
                             <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/50 to-black/60" />
-                            <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="absolute inset-0 flex items-center justify-center flex-col gap-2 px-4">
                               <p className="text-white text-center font-serif text-2xl">
-                                Timeless Elegance
+                                {settingsFormData.heroTitle || "Timeless Elegance"}
+                              </p>
+                              <p className="text-white/80 text-center text-sm max-w-md">
+                                {settingsFormData.heroSubtitle || "Discover our collection of handcrafted jewelry"}
                               </p>
                             </div>
                           </div>
                         </div>
                       )}
+                      <div>
+                        <Label htmlFor="hero-title">Hero Title</Label>
+                        <Input
+                          id="hero-title"
+                          value={settingsFormData.heroTitle}
+                          onChange={(e) => setSettingsFormData({ ...settingsFormData, heroTitle: e.target.value })}
+                          placeholder="Timeless Elegance"
+                          maxLength={200}
+                          data-testid="input-hero-title"
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          The main headline displayed on your homepage hero
+                        </p>
+                      </div>
+                      <div>
+                        <Label htmlFor="hero-subtitle">Hero Subtitle</Label>
+                        <Textarea
+                          id="hero-subtitle"
+                          value={settingsFormData.heroSubtitle}
+                          onChange={(e) => setSettingsFormData({ ...settingsFormData, heroSubtitle: e.target.value })}
+                          placeholder="Discover our collection of handcrafted jewelry, designed to celebrate life's special moments"
+                          maxLength={500}
+                          className="min-h-[80px]"
+                          data-testid="input-hero-subtitle"
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          The supporting text below the headline
+                        </p>
+                      </div>
                     </div>
                   </div>
 

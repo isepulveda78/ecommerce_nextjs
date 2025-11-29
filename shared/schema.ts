@@ -153,6 +153,8 @@ export type CartItem = z.infer<typeof cartItemSchema>;
 export const siteSettings = pgTable("site_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   heroImageUrl: text("hero_image_url"),
+  heroTitle: text("hero_title"),
+  heroSubtitle: text("hero_subtitle"),
   logoUrl: text("logo_url"),
   siteTitle: text("site_title"),
   siteDescription: text("site_description"),
@@ -171,6 +173,8 @@ export const insertSiteSettingsSchema = createInsertSchema(siteSettings).omit({
   updatedAt: true,
 }).extend({
   heroImageUrl: z.string().url().max(2000).optional().or(z.literal("")),
+  heroTitle: z.string().max(200).optional().or(z.literal("")),
+  heroSubtitle: z.string().max(500).optional().or(z.literal("")),
   logoUrl: z.string().url().max(2000).optional().or(z.literal("")),
   siteTitle: z.string().max(100).optional().or(z.literal("")),
   siteDescription: z.string().max(300).optional().or(z.literal("")),
