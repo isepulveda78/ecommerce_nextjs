@@ -44,12 +44,19 @@ const upload = multer({
 });
 
 // Initialize Square client
-const squareClient = process.env.SQUARE_ACCESS_TOKEN
+const squareAccessToken = process.env.SQUARE_ACCESS_TOKEN;
+const squareEnvironment = process.env.SQUARE_ENVIRONMENT === 'production' 
+  ? SquareEnvironment.Production 
+  : SquareEnvironment.Sandbox;
+
+console.log('[Square] Initializing with environment:', process.env.SQUARE_ENVIRONMENT || 'sandbox (default)');
+console.log('[Square] Access token present:', !!squareAccessToken);
+console.log('[Square] Access token starts with:', squareAccessToken?.substring(0, 20) + '...');
+
+const squareClient = squareAccessToken
   ? new SquareClient({
-      token: process.env.SQUARE_ACCESS_TOKEN,
-      environment: process.env.SQUARE_ENVIRONMENT === 'production' 
-        ? SquareEnvironment.Production 
-        : SquareEnvironment.Sandbox,
+      token: squareAccessToken,
+      environment: squareEnvironment,
     })
   : null;
 
