@@ -157,12 +157,10 @@ function CheckoutForm({ cartItems, onOrderComplete, squareConfig }: CheckoutForm
         quantity: item.quantity,
       }));
 
-      const paymentResponse = await apiRequest("POST", "/api/square/process-payment", {
+      const paymentData = await apiRequest("POST", "/api/square/process-payment", {
         sourceId: result.token,
         items: cartItemsForPayment,
       });
-      
-      const paymentData = await paymentResponse.json();
       
       if (!paymentData.success) {
         toast({
@@ -189,8 +187,7 @@ function CheckoutForm({ cartItems, onOrderComplete, squareConfig }: CheckoutForm
         })),
       };
 
-      const orderResponse = await apiRequest("POST", "/api/orders", orderData);
-      const order = await orderResponse.json();
+      const order = await apiRequest("POST", "/api/orders", orderData);
 
       onOrderComplete(order.id);
       setLocation(`/order-confirmation/${order.id}`);
