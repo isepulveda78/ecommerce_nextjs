@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slider } from "@/components/ui/slider";
 import {
   Select,
   SelectContent,
@@ -24,9 +25,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Pencil, Trash2, Plus, Search, X, ChevronLeft, ChevronRight, Copy } from "lucide-react";
+import { Pencil, Trash2, Plus, Search, X, ChevronLeft, ChevronRight, Copy, ZoomIn, ZoomOut } from "lucide-react";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
+import Cropper from "react-easy-crop";
+import type { Area } from "react-easy-crop";
 import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings } from "@shared/schema";
 
 export default function Admin() {
@@ -88,6 +91,14 @@ export default function Admin() {
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingStoryImage, setIsUploadingStoryImage] = useState(false);
   const [isUploadingCraftsmanshipImage, setIsUploadingCraftsmanshipImage] = useState(false);
+  
+  // Logo editor state
+  const [isLogoEditorOpen, setIsLogoEditorOpen] = useState(false);
+  const [logoImageSrc, setLogoImageSrc] = useState<string | null>(null);
+  const [logoCrop, setLogoCrop] = useState({ x: 0, y: 0 });
+  const [logoZoom, setLogoZoom] = useState(1);
+  const [logoCroppedAreaPixels, setLogoCroppedAreaPixels] = useState<Area | null>(null);
+  const [isSavingLogo, setIsSavingLogo] = useState(false);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -638,8 +649,46 @@ export default function Admin() {
     }
   };
 
-  // Logo upload handler for settings
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Logo crop complete handler
+  const onLogoCropComplete = useCallback((croppedArea: Area, croppedAreaPixels: Area) => {
+    setLogoCroppedAreaPixels(croppedAreaPixels);
+  }, []);
+
+  // Helper function to create cropped image
+  const createCroppedImage = async (imageSrc: string, pixelCrop: Area): Promise<Blob> => {
+    const image = new Image();
+    image.src = imageSrc;
+    await new Promise((resolve) => { image.onload = resolve; });
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not get canvas context');
+
+    canvas.width = pixelCrop.width;
+    canvas.height = pixelCrop.height;
+
+    ctx.drawImage(
+      image,
+      pixelCrop.x,
+      pixelCrop.y,
+      pixelCrop.width,
+      pixelCrop.height,
+      0,
+      0,
+      pixelCrop.width,
+      pixelCrop.height
+    );
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Canvas to Blob failed'));
+      }, 'image/png', 1);
+    });
+  };
+
+  // Logo file selection handler - opens editor
+  const handleLogoFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -662,27 +711,55 @@ export default function Admin() {
       return;
     }
 
-    setIsUploadingLogo(true);
+    // Read file and open editor
+    const reader = new FileReader();
+    reader.onload = () => {
+      setLogoImageSrc(reader.result as string);
+      setLogoCrop({ x: 0, y: 0 });
+      setLogoZoom(1);
+      setIsLogoEditorOpen(true);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  // Open editor for existing logo
+  const handleEditExistingLogo = () => {
+    if (settingsFormData.logoUrl) {
+      setLogoImageSrc(settingsFormData.logoUrl);
+      setLogoCrop({ x: 0, y: 0 });
+      setLogoZoom(1);
+      setIsLogoEditorOpen(true);
+    }
+  };
+
+  // Save cropped logo
+  const handleSaveCroppedLogo = async () => {
+    if (!logoImageSrc || !logoCroppedAreaPixels) return;
+
+    setIsSavingLogo(true);
     try {
+      const croppedBlob = await createCroppedImage(logoImageSrc, logoCroppedAreaPixels);
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', croppedBlob, 'logo.png');
 
       const response = await apiRequest("POST", "/api/admin/upload-image", formData);
 
       setSettingsFormData({ ...settingsFormData, logoUrl: response.url });
+      setIsLogoEditorOpen(false);
+      setLogoImageSrc(null);
       toast({
-        title: "Image uploaded successfully!",
-        description: "The logo URL has been set",
+        title: "Logo saved successfully!",
+        description: "Your cropped logo has been uploaded",
       });
     } catch (error: any) {
       toast({
         title: "Upload failed",
-        description: error.message || "Failed to upload image",
+        description: error.message || "Failed to upload logo",
         variant: "destructive",
       });
     } finally {
-      setIsUploadingLogo(false);
-      e.target.value = '';
+      setIsSavingLogo(false);
     }
   };
 
@@ -1652,8 +1729,7 @@ export default function Admin() {
                           <input
                             type="file"
                             accept="image/*"
-                            onChange={handleLogoUpload}
-                            disabled={isUploadingLogo}
+                            onChange={handleLogoFileSelect}
                             className="hidden"
                             id="logo-upload"
                           />
@@ -1661,17 +1737,14 @@ export default function Admin() {
                             <Button
                               type="button"
                               variant="outline"
-                              disabled={isUploadingLogo}
                               asChild
                               data-testid="button-upload-logo"
                             >
-                              <span>
-                                {isUploadingLogo ? "Uploading..." : "Upload Logo"}
-                              </span>
+                              <span>Upload Logo</span>
                             </Button>
                           </label>
                           <p className="text-sm text-muted-foreground">
-                            {isUploadingLogo ? "Uploading to ImgBB..." : "Or paste URL directly above"}
+                            Upload an image to zoom and crop, or paste URL above
                           </p>
                         </div>
                       </div>
@@ -1692,16 +1765,25 @@ export default function Admin() {
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                disabled={isUploadingLogo}
                                 asChild
                                 data-testid="button-change-logo"
                               >
                                 <span>
-                                  <Pencil className="w-4 h-4 mr-2" />
-                                  {isUploadingLogo ? "Uploading..." : "Change Logo"}
+                                  <Plus className="w-4 h-4 mr-2" />
+                                  Upload New
                                 </span>
                               </Button>
                             </label>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={handleEditExistingLogo}
+                              data-testid="button-edit-logo"
+                            >
+                              <ZoomIn className="w-4 h-4 mr-2" />
+                              Edit & Crop
+                            </Button>
                             <Button
                               type="button"
                               variant="ghost"
@@ -1717,6 +1799,71 @@ export default function Admin() {
                       )}
                     </div>
                   </div>
+
+                  {/* Logo Editor Dialog */}
+                  <Dialog open={isLogoEditorOpen} onOpenChange={setIsLogoEditorOpen}>
+                    <DialogContent className="max-w-2xl">
+                      <DialogHeader>
+                        <DialogTitle>Edit Logo</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        {logoImageSrc && (
+                          <>
+                            <div className="relative h-80 bg-muted rounded-lg overflow-hidden">
+                              <Cropper
+                                image={logoImageSrc}
+                                crop={logoCrop}
+                                zoom={logoZoom}
+                                aspect={undefined}
+                                onCropChange={setLogoCrop}
+                                onZoomChange={setLogoZoom}
+                                onCropComplete={onLogoCropComplete}
+                                objectFit="contain"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-3">
+                                <ZoomOut className="w-4 h-4 text-muted-foreground" />
+                                <Slider
+                                  value={[logoZoom]}
+                                  min={1}
+                                  max={3}
+                                  step={0.1}
+                                  onValueChange={(value) => setLogoZoom(value[0])}
+                                  className="flex-1"
+                                  data-testid="slider-logo-zoom"
+                                />
+                                <ZoomIn className="w-4 h-4 text-muted-foreground" />
+                              </div>
+                              <p className="text-xs text-muted-foreground text-center">
+                                Drag to reposition, use slider to zoom
+                              </p>
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                  setIsLogoEditorOpen(false);
+                                  setLogoImageSrc(null);
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                type="button"
+                                onClick={handleSaveCroppedLogo}
+                                disabled={isSavingLogo}
+                                data-testid="button-save-cropped-logo"
+                              >
+                                {isSavingLogo ? "Saving..." : "Save Logo"}
+                              </Button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </DialogContent>
+                  </Dialog>
 
                   <div className="flex justify-end">
                     <Button 
