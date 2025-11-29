@@ -399,22 +399,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ success: false, message: "Invalid order total" });
       }
 
-      let locationId = process.env.SQUARE_LOCATION_ID;
-      
-      // If location ID not provided, try to fetch it from Square API
-      if (!locationId) {
-        try {
-          const locationsResponse = await squareClient.locations.list();
-          if (locationsResponse.locations && locationsResponse.locations.length > 0) {
-            locationId = locationsResponse.locations[0].id;
-          }
-        } catch (error) {
-          console.error("Failed to fetch Square locations:", error);
+      // Always fetch location from Square API to ensure it matches the access token's environment
+      let locationId: string | undefined;
+      try {
+        const locationsResponse = await squareClient.locations.list();
+        console.log('[Square] Fetched locations:', locationsResponse.locations?.map(l => ({ id: l.id, name: l.name })));
+        if (locationsResponse.locations && locationsResponse.locations.length > 0) {
+          locationId = locationsResponse.locations[0].id;
+          console.log('[Square] Using location ID:', locationId);
         }
+      } catch (error) {
+        console.error("[Square] Failed to fetch locations:", error);
       }
       
       if (!locationId) {
-        return res.status(500).json({ success: false, message: "Square location ID is not configured" });
+        return res.status(500).json({ success: false, message: "Could not fetch Square location. Please check your access token." });
       }
 
       // Create payment with Square using server-calculated amount
