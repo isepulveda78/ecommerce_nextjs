@@ -657,8 +657,12 @@ export default function Admin() {
   // Helper function to create cropped image
   const createCroppedImage = async (imageSrc: string, pixelCrop: Area): Promise<Blob> => {
     const image = new Image();
+    image.crossOrigin = "anonymous"; // Enable CORS for external images
     image.src = imageSrc;
-    await new Promise((resolve) => { image.onload = resolve; });
+    await new Promise((resolve, reject) => { 
+      image.onload = resolve;
+      image.onerror = () => reject(new Error('Failed to load image'));
+    });
 
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
