@@ -319,14 +319,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get Square application ID and location ID for frontend
-  app.get("/api/square/config", (req, res) => {
+  app.get("/api/square/config", async (req, res) => {
     const appId = process.env.SQUARE_APPLICATION_ID;
-    const locationId = process.env.SQUARE_LOCATION_ID;
+    let locationId = process.env.SQUARE_LOCATION_ID;
     const environment = process.env.SQUARE_ENVIRONMENT || 'sandbox';
     
-    if (!appId || !locationId) {
+    if (!appId) {
       return res.status(500).json({ 
-        message: "Square is not configured. Please set SQUARE_APPLICATION_ID and SQUARE_LOCATION_ID." 
+        message: "Square is not configured. Please set SQUARE_APPLICATION_ID." 
+      });
+    }
+    
+    // If location ID not provided, try to fetch it from Square API
+    if (!locationId && squareClient) {
+      try {
+        const locationsResponse = await squareClient.locations.list();
+        if (locationsResponse.locations && locationsResponse.locations.length > 0) {
+          locationId = locationsResponse.locations[0].id;
+        }
+      } catch (error) {
+        console.error("Failed to fetch Square locations:", error);
+      }
+    }
+    
+    if (!locationId) {
+      return res.status(500).json({ 
+        message: "Square location not found. Please set SQUARE_LOCATION_ID or ensure your Square account has a location." 
       });
     }
     
@@ -352,7 +370,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid amount" });
       }
 
-      const locationId = process.env.SQUARE_LOCATION_ID;
+      let locationId = process.env.SQUARE_LOCATION_ID;
+      
+      // If location ID not provided, try to fetch it from Square API
+      if (!locationId) {
+        try {
+          const locationsResponse = await squareClient.locations.list();
+          if (locationsResponse.locations && locationsResponse.locations.length > 0) {
+            locationId = locationsResponse.locations[0].id;
+          }
+        } catch (error) {
+          console.error("Failed to fetch Square locations:", error);
+        }
+      }
+      
       if (!locationId) {
         return res.status(500).json({ message: "Square location ID is not configured" });
       }
