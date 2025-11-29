@@ -2,7 +2,7 @@
 
 ## Overview
 
-Elegance Jewelry is a premium e-commerce platform for handcrafted jewelry. It enables customers to browse, filter, add items to a cart, and purchase jewelry using Stripe. Authenticated users can manage their profiles and view order history. The platform emphasizes a luxurious, mobile-optimized design with a focus on high-quality product photography. The project aims to provide a sophisticated online shopping experience for unique jewelry pieces.
+Elegance Jewelry is a premium e-commerce platform for handcrafted jewelry. It enables customers to browse, filter, add items to a cart, and purchase jewelry using Square Pay. Authenticated users can manage their profiles and view order history. The platform emphasizes a luxurious, mobile-optimized design with a focus on high-quality product photography. The project aims to provide a sophisticated online shopping experience for unique jewelry pieces.
 
 ## User Preferences
 
@@ -24,7 +24,7 @@ Preferred communication style: Simple, everyday language.
 - **Database Schema:** Users, Categories, Products, Orders, and Order Items tables with UUIDs and precise decimal types for currency.
 
 ### Payment Processing
-- **Stripe Integration:** Server-side Payment Intent creation, React Stripe.js for client-side forms, environment variable configuration, webhook-ready architecture for payment confirmation.
+- **Square Pay Integration:** Server-side payment processing with Square SDK, Square Web Payments SDK for secure client-side card entry, server-side price calculation for security (prevents price tampering), automatic location ID fetching, sandbox/production environment support.
 
 ### Design System
 - **Color Palette:** HSL-based with a rose/pink primary accent, neutral grays, light/dark theme support.
@@ -38,7 +38,7 @@ Preferred communication style: Simple, everyday language.
 ### Key Features
 - **Product Catalog:** Server-side filtering (category, metal, search, price), dynamic category loading, pagination, product detail pages, stock indicators.
 - **Shopping Cart:** Side drawer, real-time quantity updates, item removal, subtotal calculation, LocalStorage persistence.
-- **Checkout Flow:** Multi-step form, Stripe Payment Element, order confirmation, Zod validation.
+- **Checkout Flow:** Multi-step form, Square Web Payments card entry, order confirmation, Zod validation.
 - **Authentication System:** Custom email/password authentication with minimalist login/signup pages (no logos), password requirements (min 8 characters), optional name fields, session persistence using PostgreSQL, bcrypt password hashing, Zod validation.
 - **Customer Account:** Dedicated page (`/account`) for authenticated users to view profile and order history, with authentication guard.
 - **Contact Page:** Form with validation, success notifications, contact information, store hours, "Why Choose Us" section.
@@ -48,14 +48,14 @@ Preferred communication style: Simple, everyday language.
 ## External Dependencies
 
 ### Third-Party Services
-- **Stripe:** Payment processing (`STRIPE_SECRET_KEY`, `VITE_STRIPE_PUBLIC_KEY`).
+- **Square Pay:** Payment processing (`SQUARE_ACCESS_TOKEN`, `SQUARE_APPLICATION_ID`, `SQUARE_LOCATION_ID`). Sandbox credentials for testing, production for live payments.
 - **ImgBB:** Image hosting for product, hero, and logo images (`IMGBB_API_KEY`), 10MB limit, supports common image formats.
 - **PostgreSQL (via Neon):** Database (`DATABASE_URL`), configured with Drizzle ORM.
 
 ### Major NPM Packages
 - **UI & Styling:** `@radix-ui/*`, `tailwindcss`, `class-variance-authority`, `clsx`, `tailwind-merge`.
 - **Data & Forms:** `@tanstack/react-query`, `react-hook-form`, `@hookform/resolvers`, `zod`.
-- **Payment:** `@stripe/stripe-js`, `@stripe/react-stripe-js`.
+- **Payment:** `square` (Square Node.js SDK).
 - **Backend:** `express`, `drizzle-orm`, `drizzle-kit`.
 - **Security:** `isomorphic-dompurify`, `jsdom`.
 - **Development:** `vite`, `tsx`, `esbuild`, `@vitejs/plugin-react`.
