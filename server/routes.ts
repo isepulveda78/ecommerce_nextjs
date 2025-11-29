@@ -356,18 +356,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       if (!squareClient) {
         return res.status(500).json({ 
+          success: false,
           message: "Square is not configured. Please set SQUARE_ACCESS_TOKEN." 
         });
       }
 
-      const { sourceId, amount, verificationToken } = req.body;
+      const { sourceId, items, verificationToken } = req.body;
       
       if (!sourceId) {
-        return res.status(400).json({ message: "Payment source ID is required" });
+        return res.status(400).json({ success: false, message: "Payment source ID is required" });
       }
       
-      if (!amount || amount <= 0) {
-        return res.status(400).json({ message: "Invalid amount" });
+      if (!items || !Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ success: false, message: "Cart items are required" });
+      }
+
+      // SECURITY: Calculate total server-side from actual product prices
+      let totalCents = 0;
+      for (const item of items) {
+        if (!item.productId || !item.quantity || item.quantity <= 0) {
+          return res.status(400).json({ success: false, message: "Invalid cart item" });
+        }
+        
+        const product = await storage.getProduct(item.productId);
+        if (!product) {
+          return res.status(400).json({ success: false, message: `Product not found: ${item.productId}` });
+        }
+        
+        // Convert price to cents (product.price is stored as decimal string)
+        const priceCents = Math.round(parseFloat(product.price) * 100);
+        totalCents += priceCents * item.quantity;
+      }
+      
+      if (totalCents <= 0) {
+        return res.status(400).json({ success: false, message: "Invalid order total" });
       }
 
       let locationId = process.env.SQUARE_LOCATION_ID;
@@ -385,15 +407,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       if (!locationId) {
-        return res.status(500).json({ message: "Square location ID is not configured" });
+        return res.status(500).json({ success: false, message: "Square location ID is not configured" });
       }
 
-      // Create payment with Square
+      // Create payment with Square using server-calculated amount
       const payment = await squareClient.payments.create({
         sourceId, // Payment token from frontend
         idempotencyKey: uuidv4(), // Unique key for each payment
         amountMoney: {
-          amount: BigInt(Math.round(amount * 100)), // Amount in cents
+          amount: BigInt(totalCents), // Amount in cents, calculated server-side
           currency: "USD",
         },
         locationId,
@@ -411,6 +433,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ 
         success: true, 
         paymentId: serializedPayment?.id,
+        totalCents, // Return the server-calculated total for order creation
         payment: serializedPayment 
       });
     } catch (error: any) {

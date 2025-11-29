@@ -151,14 +151,15 @@ function CheckoutForm({ cartItems, onOrderComplete, squareConfig }: CheckoutForm
         return;
       }
 
-      const subtotal = cartItems.reduce(
-        (sum, item) => sum + parseFloat(item.product.price) * item.quantity,
-        0
-      );
+      // Send cart items to server - total is calculated server-side for security
+      const cartItemsForPayment = cartItems.map(item => ({
+        productId: item.product.id,
+        quantity: item.quantity,
+      }));
 
       const paymentResponse = await apiRequest("POST", "/api/square/process-payment", {
         sourceId: result.token,
-        amount: subtotal,
+        items: cartItemsForPayment,
       });
       
       const paymentData = await paymentResponse.json();
@@ -173,9 +174,12 @@ function CheckoutForm({ cartItems, onOrderComplete, squareConfig }: CheckoutForm
         return;
       }
 
+      // Use server-calculated total (in cents, convert to dollars)
+      const serverTotal = (paymentData.totalCents / 100).toFixed(2);
+
       const orderData = {
         ...data,
-        total: subtotal.toString(),
+        total: serverTotal,
         paymentId: paymentData.paymentId,
         items: cartItems.map(item => ({
           productId: item.product.id,
