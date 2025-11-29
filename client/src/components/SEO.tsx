@@ -16,12 +16,7 @@ export default function SEO({ title, description }: SEOProps) {
 
   useEffect(() => {
     // Only update when we have settings data
-    if (!settings) {
-      console.log("[SEO] No settings yet, waiting...");
-      return;
-    }
-    
-    console.log("[SEO] Settings loaded:", settings.siteDescription);
+    if (!settings) return;
     
     const siteTitle = settings.siteTitle || "Ringler Designs";
     const siteDescription = settings.siteDescription || "Handcrafted stained glass jewelry by Jessica Ringler";
@@ -30,16 +25,11 @@ export default function SEO({ title, description }: SEOProps) {
     document.title = pageTitle;
 
     const finalDescription = description || siteDescription;
-    console.log("[SEO] Setting description to:", finalDescription);
 
-    // Update meta description - use id for more reliable selection
+    // Update meta description
     const metaDescription = document.getElementById("meta-description");
-    console.log("[SEO] Found meta element:", metaDescription);
     if (metaDescription) {
       metaDescription.setAttribute("content", finalDescription);
-      console.log("[SEO] Updated meta description successfully");
-    } else {
-      console.log("[SEO] Meta description element not found!");
     }
 
     // Update og:title
