@@ -1,12 +1,9 @@
-import { useStripe, Elements, PaymentElement, useElements } from '@stripe/react-stripe-js';
-import { loadStripe } from '@stripe/stripe-js';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,9 +12,29 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import type { CartItem } from "@shared/schema";
 import { useLocation } from "wouter";
 
-const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY
-  ? loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY)
-  : null;
+declare global {
+  interface Window {
+    Square?: {
+      payments: (appId: string, locationId: string) => Promise<Payments>;
+    };
+  }
+}
+
+interface Payments {
+  card: () => Promise<Card>;
+}
+
+interface Card {
+  attach: (selector: string) => Promise<void>;
+  tokenize: () => Promise<TokenResult>;
+  destroy: () => Promise<void>;
+}
+
+interface TokenResult {
+  status: string;
+  token?: string;
+  errors?: Array<{ message: string }>;
+}
 
 const checkoutFormSchema = z.object({
   customerName: z.string().min(2, "Name must be at least 2 characters"),
@@ -34,15 +51,16 @@ type CheckoutFormData = z.infer<typeof checkoutFormSchema>;
 interface CheckoutFormProps {
   cartItems: CartItem[];
   onOrderComplete: (orderId: string) => void;
-  paymentIntentId: string;
+  squareConfig: { appId: string; locationId: string; environment: string };
 }
 
-function CheckoutForm({ cartItems, onOrderComplete, paymentIntentId }: CheckoutFormProps) {
-  const stripe = useStripe();
-  const elements = useElements();
+function CheckoutForm({ cartItems, onOrderComplete, squareConfig }: CheckoutFormProps) {
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [cardReady, setCardReady] = useState(false);
   const [, setLocation] = useLocation();
+  const cardRef = useRef<Card | null>(null);
+  const cardContainerRef = useRef<HTMLDivElement>(null);
 
   const form = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutFormSchema),
@@ -57,39 +75,108 @@ function CheckoutForm({ cartItems, onOrderComplete, paymentIntentId }: CheckoutF
     },
   });
 
+  const initializeCard = useCallback(async () => {
+    if (!window.Square || !cardContainerRef.current) return;
+
+    try {
+      const payments = await window.Square.payments(squareConfig.appId, squareConfig.locationId);
+      const card = await payments.card();
+      await card.attach('#card-container');
+      cardRef.current = card;
+      setCardReady(true);
+    } catch (error) {
+      console.error('Failed to initialize Square card:', error);
+      toast({
+        title: "Payment Error",
+        description: "Failed to load payment form. Please refresh the page.",
+        variant: "destructive",
+      });
+    }
+  }, [squareConfig.appId, squareConfig.locationId, toast]);
+
+  useEffect(() => {
+    const loadSquareScript = () => {
+      if (window.Square) {
+        initializeCard();
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = squareConfig.environment === 'production'
+        ? 'https://web.squarecdn.com/v1/square.js'
+        : 'https://sandbox.web.squarecdn.com/v1/square.js';
+      script.onload = () => initializeCard();
+      script.onerror = () => {
+        toast({
+          title: "Payment Error",
+          description: "Failed to load payment system. Please try again later.",
+          variant: "destructive",
+        });
+      };
+      document.head.appendChild(script);
+    };
+
+    loadSquareScript();
+
+    return () => {
+      if (cardRef.current) {
+        cardRef.current.destroy().catch(console.error);
+      }
+    };
+  }, [initializeCard, squareConfig.environment, toast]);
+
   const handleSubmit = async (data: CheckoutFormData) => {
-    if (!stripe || !elements) {
+    if (!cardRef.current) {
+      toast({
+        title: "Payment Error",
+        description: "Payment form not ready. Please wait and try again.",
+        variant: "destructive",
+      });
       return;
     }
 
     setIsProcessing(true);
 
     try {
-      // First, confirm the payment with Stripe
-      const { error, paymentIntent } = await stripe.confirmPayment({
-        elements,
-        redirect: "if_required",
-        confirmParams: {
-          return_url: `${window.location.origin}/order-confirmation/${paymentIntentId}`,
-        },
-      });
-
-      if (error) {
-        console.error("Stripe payment confirmation error:", error);
+      const result = await cardRef.current.tokenize();
+      
+      if (result.status !== 'OK' || !result.token) {
+        const errorMessage = result.errors?.[0]?.message || 'Failed to process card';
         toast({
-          title: "Payment Failed",
-          description: error.message,
+          title: "Payment Error",
+          description: errorMessage,
           variant: "destructive",
         });
         setIsProcessing(false);
         return;
       }
 
-      // Payment succeeded, now create the order
+      const subtotal = cartItems.reduce(
+        (sum, item) => sum + parseFloat(item.product.price) * item.quantity,
+        0
+      );
+
+      const paymentResponse = await apiRequest("POST", "/api/square/process-payment", {
+        sourceId: result.token,
+        amount: subtotal,
+      });
+      
+      const paymentData = await paymentResponse.json();
+      
+      if (!paymentData.success) {
+        toast({
+          title: "Payment Failed",
+          description: paymentData.message || "Payment could not be processed",
+          variant: "destructive",
+        });
+        setIsProcessing(false);
+        return;
+      }
+
       const orderData = {
         ...data,
-        total: cartItems.reduce((sum, item) => sum + parseFloat(item.product.price) * item.quantity, 0).toString(),
-        stripePaymentIntentId: paymentIntent?.id || paymentIntentId,
+        total: subtotal.toString(),
+        paymentId: paymentData.paymentId,
         items: cartItems.map(item => ({
           productId: item.product.id,
           productName: item.product.name,
@@ -101,7 +188,6 @@ function CheckoutForm({ cartItems, onOrderComplete, paymentIntentId }: CheckoutF
       const orderResponse = await apiRequest("POST", "/api/orders", orderData);
       const order = await orderResponse.json();
 
-      // Order created successfully
       onOrderComplete(order.id);
       setLocation(`/order-confirmation/${order.id}`);
       
@@ -244,14 +330,22 @@ function CheckoutForm({ cartItems, onOrderComplete, paymentIntentId }: CheckoutF
 
             <div>
               <h2 className="text-2xl font-serif font-medium mb-6">Payment Information</h2>
-              <PaymentElement />
+              <div 
+                id="card-container" 
+                ref={cardContainerRef}
+                className="min-h-[50px] p-4 border rounded-md bg-background"
+                data-testid="square-card-container"
+              />
+              {!cardReady && (
+                <p className="text-sm text-muted-foreground mt-2">Loading payment form...</p>
+              )}
             </div>
 
             <Button
               type="submit"
               size="lg"
               className="w-full"
-              disabled={!stripe || isProcessing}
+              disabled={!cardReady || isProcessing}
               data-testid="button-place-order"
             >
               {isProcessing ? "Processing..." : `Place Order - ${formatPrice(subtotal.toString())}`}
@@ -310,23 +404,9 @@ interface CheckoutProps {
 }
 
 export default function Checkout({ cartItems, onOrderComplete }: CheckoutProps) {
-  const [clientSecret, setClientSecret] = useState("");
-  const [paymentIntentId, setPaymentIntentId] = useState("");
+  const [squareConfig, setSquareConfig] = useState<{ appId: string; locationId: string; environment: string } | null>(null);
   const [error, setError] = useState("");
   const [, setLocation] = useLocation();
-
-  // Check for missing Stripe keys immediately
-  if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
-    return (
-      <div className="min-h-screen py-12 px-6">
-        <div className="max-w-3xl mx-auto text-center">
-          <h1 className="font-serif text-4xl font-medium mb-4" data-testid="heading-checkout-error">Checkout Error</h1>
-          <p className="text-destructive mb-6" data-testid="text-error-message">Payment system is not configured. Please contact support.</p>
-          <Button onClick={() => setLocation("/shop")} data-testid="button-return-to-shop">Return to Shop</Button>
-        </div>
-      </div>
-    );
-  }
 
   useEffect(() => {
     if (cartItems.length === 0) {
@@ -334,19 +414,13 @@ export default function Checkout({ cartItems, onOrderComplete }: CheckoutProps) 
       return;
     }
 
-    const amount = cartItems.reduce(
-      (sum, item) => sum + parseFloat(item.product.price) * item.quantity,
-      0
-    );
-
-    apiRequest("POST", "/api/create-payment-intent", { amount })
+    fetch("/api/square/config")
       .then((res) => res.json())
       .then((data) => {
         if (data.message) {
           setError(data.message);
         } else {
-          setClientSecret(data.clientSecret);
-          setPaymentIntentId(data.paymentIntentId);
+          setSquareConfig(data);
         }
       })
       .catch((err) => {
@@ -370,7 +444,7 @@ export default function Checkout({ cartItems, onOrderComplete }: CheckoutProps) 
     );
   }
 
-  if (!clientSecret || !stripePromise) {
+  if (!squareConfig) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" aria-label="Loading" />
@@ -382,9 +456,11 @@ export default function Checkout({ cartItems, onOrderComplete }: CheckoutProps) 
     <div className="min-h-screen py-12 px-6">
       <div className="max-w-[960px] mx-auto">
         <h1 className="font-serif text-4xl font-medium mb-8">Checkout</h1>
-        <Elements stripe={stripePromise} options={{ clientSecret }}>
-          <CheckoutForm cartItems={cartItems} onOrderComplete={onOrderComplete} paymentIntentId={paymentIntentId} />
-        </Elements>
+        <CheckoutForm 
+          cartItems={cartItems} 
+          onOrderComplete={onOrderComplete} 
+          squareConfig={squareConfig}
+        />
       </div>
     </div>
   );

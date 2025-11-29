@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import Stripe from "stripe";
+import { SquareClient, SquareEnvironment } from "square";
+import { v4 as uuidv4 } from "uuid";
 import multer from "multer";
 import { JSDOM } from "jsdom";
 import createDOMPurify from "dompurify";
@@ -42,9 +43,13 @@ const upload = multer({
   },
 });
 
-const stripe = process.env.STRIPE_SECRET_KEY
-  ? new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: "2025-10-29.clover",
+// Initialize Square client
+const squareClient = process.env.SQUARE_ACCESS_TOKEN
+  ? new SquareClient({
+      token: process.env.SQUARE_ACCESS_TOKEN,
+      environment: process.env.SQUARE_ENVIRONMENT === 'production' 
+        ? SquareEnvironment.Production 
+        : SquareEnvironment.Sandbox,
     })
   : null;
 
@@ -313,33 +318,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create payment intent for Stripe
-  app.post("/api/create-payment-intent", async (req, res) => {
+  // Get Square application ID and location ID for frontend
+  app.get("/api/square/config", (req, res) => {
+    const appId = process.env.SQUARE_APPLICATION_ID;
+    const locationId = process.env.SQUARE_LOCATION_ID;
+    const environment = process.env.SQUARE_ENVIRONMENT || 'sandbox';
+    
+    if (!appId || !locationId) {
+      return res.status(500).json({ 
+        message: "Square is not configured. Please set SQUARE_APPLICATION_ID and SQUARE_LOCATION_ID." 
+      });
+    }
+    
+    res.json({ appId, locationId, environment });
+  });
+
+  // Process Square payment
+  app.post("/api/square/process-payment", async (req, res) => {
     try {
-      if (!stripe) {
-        return res.status(500).json({ message: "Stripe is not configured. Please set STRIPE_SECRET_KEY." });
+      if (!squareClient) {
+        return res.status(500).json({ 
+          message: "Square is not configured. Please set SQUARE_ACCESS_TOKEN." 
+        });
       }
 
-      const { amount } = req.body;
+      const { sourceId, amount, verificationToken } = req.body;
+      
+      if (!sourceId) {
+        return res.status(400).json({ message: "Payment source ID is required" });
+      }
       
       if (!amount || amount <= 0) {
         return res.status(400).json({ message: "Invalid amount" });
       }
 
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(amount * 100), // Convert to cents
-        currency: "usd",
-        automatic_payment_methods: {
-          enabled: true,
+      const locationId = process.env.SQUARE_LOCATION_ID;
+      if (!locationId) {
+        return res.status(500).json({ message: "Square location ID is not configured" });
+      }
+
+      // Create payment with Square
+      const payment = await squareClient.payments.create({
+        sourceId, // Payment token from frontend
+        idempotencyKey: uuidv4(), // Unique key for each payment
+        amountMoney: {
+          amount: BigInt(Math.round(amount * 100)), // Amount in cents
+          currency: "USD",
         },
+        locationId,
+        autocomplete: true, // Auto-complete payment immediately
+        verificationToken, // For SCA/3DS verification if provided
       });
 
+      // Handle BigInt serialization for JSON response
+      const serializedPayment = JSON.parse(
+        JSON.stringify(payment, (key, value) =>
+          typeof value === 'bigint' ? Number(value) : value
+        )
+      );
+
       res.json({ 
-        clientSecret: paymentIntent.client_secret,
-        paymentIntentId: paymentIntent.id,
+        success: true, 
+        paymentId: serializedPayment?.id,
+        payment: serializedPayment 
       });
     } catch (error: any) {
-      res.status(500).json({ message: "Error creating payment intent: " + error.message });
+      console.error('Square payment error:', error);
+      const errorMessage = error.result?.errors?.[0]?.detail || error.message;
+      res.status(500).json({ 
+        success: false,
+        message: "Payment failed: " + errorMessage 
+      });
     }
   });
 
@@ -360,7 +409,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         state: req.body.state,
         zipCode: req.body.zipCode,
         total: req.body.total,
-        stripePaymentIntentId: req.body.stripePaymentIntentId,
+        paymentId: req.body.paymentId, // Square payment ID
       });
 
       // Create the order

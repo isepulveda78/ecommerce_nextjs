@@ -102,7 +102,7 @@ export const orders = pgTable("orders", {
   zipCode: text("zip_code").notNull(),
   total: decimal("total", { precision: 10, scale: 2 }).notNull(),
   status: text("status").notNull().default("pending"), // pending, processing, completed
-  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  paymentId: text("payment_id"), // Square payment ID
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
