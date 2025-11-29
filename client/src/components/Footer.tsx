@@ -1,7 +1,13 @@
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import type { SiteSettings } from "@shared/schema";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  
+  const { data: settings } = useQuery<SiteSettings | null>({
+    queryKey: ["/api/settings"],
+  });
 
   return (
     <footer className="border-t mt-auto">
@@ -9,9 +15,18 @@ export default function Footer() {
         <div className="flex flex-col md:flex-row justify-between items-center gap-8">
           {/* Logo - aligned with header */}
           <Link href="/">
-            <h2 className="font-serif text-2xl md:text-3xl font-medium tracking-wide cursor-pointer">
-              Elegance
-            </h2>
+            {settings?.logoUrl ? (
+              <img
+                src={settings.logoUrl}
+                alt="Elegance Jewelry"
+                className="h-16 md:h-20 w-auto object-contain cursor-pointer"
+                data-testid="img-footer-logo"
+              />
+            ) : (
+              <h2 className="font-serif text-2xl md:text-3xl font-medium tracking-wide cursor-pointer">
+                Elegance
+              </h2>
+            )}
           </Link>
 
           {/* Links */}
