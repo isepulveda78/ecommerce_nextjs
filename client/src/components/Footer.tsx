@@ -19,7 +19,7 @@ export default function Footer() {
               <img
                 src={settings.logoUrl}
                 alt="Elegance Jewelry"
-                className="h-12 md:h-14 w-auto object-contain cursor-pointer"
+                className="h-16 md:h-20 w-auto object-contain cursor-pointer"
                 data-testid="img-footer-logo"
               />
             ) : (
@@ -48,7 +48,7 @@ export default function Footer() {
 
         {/* Copyright */}
         <div className="mt-8 pt-8 border-t text-center text-sm text-muted-foreground">
-          <p>&copy; {currentYear} Elegance Jewelry. All rights reserved.</p>
+          <p>&copy; {currentYear} Ringler Designs. All rights reserved.</p>
         </div>
       </div>
     </footer>
