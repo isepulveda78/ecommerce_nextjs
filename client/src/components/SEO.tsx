@@ -8,32 +8,31 @@ interface SEOProps {
 }
 
 export default function SEO({ title, description }: SEOProps) {
-  const { data: settings, isLoading } = useQuery<SiteSettings | null>({
+  const { data: settings } = useQuery<SiteSettings | null>({
     queryKey: ["/api/settings"],
     staleTime: 0,
     refetchOnWindowFocus: true,
   });
 
   useEffect(() => {
-    // Wait for settings to load before setting meta tags
-    if (isLoading) return;
+    // Only update when we have settings data
+    if (!settings) return;
     
-    const siteTitle = settings?.siteTitle || "Ringler Designs";
-    const siteDescription = settings?.siteDescription || "Handcrafted stained glass jewelry by Jessica Ringler";
+    const siteTitle = settings.siteTitle || "Ringler Designs";
+    const siteDescription = settings.siteDescription || "Handcrafted stained glass jewelry by Jessica Ringler";
 
     const pageTitle = title ? `${title} | ${siteTitle}` : siteTitle;
     document.title = pageTitle;
 
     const finalDescription = description || siteDescription;
 
-    let metaDescription = document.querySelector('meta[name="description"]');
-    if (!metaDescription) {
-      metaDescription = document.createElement("meta");
-      metaDescription.setAttribute("name", "description");
-      document.head.appendChild(metaDescription);
+    // Update meta description
+    const metaDescription = document.querySelector('meta[name="description"]');
+    if (metaDescription) {
+      metaDescription.setAttribute("content", finalDescription);
     }
-    metaDescription.setAttribute("content", finalDescription);
 
+    // Update og:title
     let ogTitle = document.querySelector('meta[property="og:title"]');
     if (!ogTitle) {
       ogTitle = document.createElement("meta");
@@ -42,16 +41,17 @@ export default function SEO({ title, description }: SEOProps) {
     }
     ogTitle.setAttribute("content", pageTitle);
 
+    // Update og:description
     let ogDescription = document.querySelector('meta[property="og:description"]');
     if (!ogDescription) {
       ogDescription = document.createElement("meta");
       ogDescription.setAttribute("property", "og:description");
       document.head.appendChild(ogDescription);
     }
-    ogDescription.setAttribute("content", description || siteDescription);
+    ogDescription.setAttribute("content", finalDescription);
 
     // Update favicon if set
-    if (settings?.faviconUrl) {
+    if (settings.faviconUrl) {
       let favicon = document.querySelector('link[rel="icon"]') as HTMLLinkElement;
       if (!favicon) {
         favicon = document.createElement("link");
@@ -70,7 +70,7 @@ export default function SEO({ title, description }: SEOProps) {
       }
       appleTouchIcon.setAttribute("href", settings.faviconUrl);
     }
-  }, [settings, title, description, isLoading]);
+  }, [settings, title, description]);
 
   return null;
 }
