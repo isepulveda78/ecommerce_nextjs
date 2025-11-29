@@ -50,7 +50,7 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
               <img
                 src={settings.logoUrl}
                 alt="Elegance Jewelry"
-                className="h-12 md:h-14 w-auto object-contain cursor-pointer"
+                className="h-16 md:h-20 w-auto object-contain cursor-pointer"
                 data-testid="img-logo"
               />
             ) : (
