@@ -87,6 +87,7 @@ export default function Admin() {
     aboutCraftsmanshipContent: "",
     aboutCraftsmanshipImageUrl: "",
     aboutEthicalContent: "",
+    privacyStatement: "",
   });
   const [isUploadingHeroImage, setIsUploadingHeroImage] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
@@ -175,6 +176,7 @@ export default function Admin() {
         aboutCraftsmanshipContent: settings.aboutCraftsmanshipContent || "",
         aboutCraftsmanshipImageUrl: settings.aboutCraftsmanshipImageUrl || "",
         aboutEthicalContent: settings.aboutEthicalContent || "",
+        privacyStatement: settings.privacyStatement || "",
       });
     }
   }, [settings]);
@@ -969,6 +971,9 @@ export default function Admin() {
     if (settingsFormData.aboutEthicalContent?.trim()) {
       payload.aboutEthicalContent = settingsFormData.aboutEthicalContent.trim();
     }
+    
+    // Privacy statement - always include to allow clearing
+    payload.privacyStatement = settingsFormData.privacyStatement?.trim() ?? "";
     
     // Skip mutation if payload is empty (no changes to save)
     if (Object.keys(payload).length === 0) {
@@ -2001,6 +2006,33 @@ export default function Admin() {
                           </div>
                         </div>
                       )}
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-6">
+                    <h3 className="text-lg font-semibold mb-4">Privacy Policy</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Customize your privacy policy that will be displayed on the Privacy page
+                    </p>
+                    <div className="relative z-10">
+                      <div className="border rounded-md overflow-hidden [&_.ql-editor]:min-h-[250px]">
+                        <ReactQuill
+                          theme="snow"
+                          value={settingsFormData.privacyStatement}
+                          onChange={(value) => setSettingsFormData({ ...settingsFormData, privacyStatement: value })}
+                          placeholder="Enter your privacy policy..."
+                          modules={{
+                            toolbar: [
+                              [{ 'header': [1, 2, 3, false] }],
+                              ['bold', 'italic', 'underline'],
+                              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                              ['link'],
+                              ['clean']
+                            ]
+                          }}
+                          data-testid="input-privacy-statement"
+                        />
+                      </div>
                     </div>
                   </div>
 

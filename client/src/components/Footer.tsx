@@ -43,6 +43,9 @@ export default function Footer() {
             <Link href="/account" className="hover:text-foreground transition-colors">
               Account
             </Link>
+            <Link href="/privacy" className="hover:text-foreground transition-colors" data-testid="link-privacy">
+              Privacy
+            </Link>
           </nav>
         </div>
 
