@@ -43,6 +43,27 @@ export default function SEO({ title, description }: SEOProps) {
       document.head.appendChild(ogDescription);
     }
     ogDescription.setAttribute("content", description || siteDescription);
+
+    // Update favicon if set
+    if (settings?.faviconUrl) {
+      let favicon = document.querySelector('link[rel="icon"]') as HTMLLinkElement;
+      if (!favicon) {
+        favicon = document.createElement("link");
+        favicon.setAttribute("rel", "icon");
+        document.head.appendChild(favicon);
+      }
+      favicon.setAttribute("href", settings.faviconUrl);
+      favicon.setAttribute("type", "image/png");
+
+      // Also set apple-touch-icon for iOS
+      let appleTouchIcon = document.querySelector('link[rel="apple-touch-icon"]') as HTMLLinkElement;
+      if (!appleTouchIcon) {
+        appleTouchIcon = document.createElement("link");
+        appleTouchIcon.setAttribute("rel", "apple-touch-icon");
+        document.head.appendChild(appleTouchIcon);
+      }
+      appleTouchIcon.setAttribute("href", settings.faviconUrl);
+    }
   }, [settings, title, description]);
 
   return null;

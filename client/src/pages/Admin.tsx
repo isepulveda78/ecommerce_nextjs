@@ -77,6 +77,7 @@ export default function Admin() {
     heroTitle: "",
     heroSubtitle: "",
     logoUrl: "",
+    faviconUrl: "",
     siteTitle: "",
     siteDescription: "",
     aboutHeroTitle: "",
@@ -89,6 +90,7 @@ export default function Admin() {
   });
   const [isUploadingHeroImage, setIsUploadingHeroImage] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [isUploadingFavicon, setIsUploadingFavicon] = useState(false);
   const [isUploadingStoryImage, setIsUploadingStoryImage] = useState(false);
   const [isUploadingCraftsmanshipImage, setIsUploadingCraftsmanshipImage] = useState(false);
   
@@ -163,6 +165,7 @@ export default function Admin() {
         heroTitle: settings.heroTitle || "",
         heroSubtitle: settings.heroSubtitle || "",
         logoUrl: settings.logoUrl || "",
+        faviconUrl: settings.faviconUrl || "",
         siteTitle: settings.siteTitle || "",
         siteDescription: settings.siteDescription || "",
         aboutHeroTitle: settings.aboutHeroTitle || "",
@@ -770,6 +773,54 @@ export default function Admin() {
     }
   };
 
+  // Favicon upload handler
+  const handleFaviconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select an image file (PNG or ICO recommended)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const maxSize = 1 * 1024 * 1024; // 1MB for favicon
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "Favicon must be less than 1MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploadingFavicon(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const response = await apiRequest("POST", "/api/admin/upload-image", formData);
+
+      setSettingsFormData({ ...settingsFormData, faviconUrl: response.url });
+      toast({
+        title: "Favicon uploaded successfully!",
+        description: "The favicon URL has been set",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload favicon",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploadingFavicon(false);
+      e.target.value = '';
+    }
+  };
+
   // Story image upload handler for settings
   const handleStoryImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -886,6 +937,12 @@ export default function Admin() {
     const normalizedLogo = settingsFormData.logoUrl?.trim() ?? "";
     if (normalizedLogo.length > 0) {
       payload.logoUrl = normalizedLogo;
+    }
+    
+    // Normalize the favicon URL: trim whitespace and validate
+    const normalizedFavicon = settingsFormData.faviconUrl?.trim() ?? "";
+    if (normalizedFavicon.length > 0) {
+      payload.faviconUrl = normalizedFavicon;
     }
     
     // SEO fields - always include to allow clearing
@@ -1871,6 +1928,81 @@ export default function Admin() {
                       </div>
                     </DialogContent>
                   </Dialog>
+
+                  <div className="border-t pt-6">
+                    <h3 className="text-lg font-semibold mb-4">Favicon</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      The small icon that appears in browser tabs (recommended: 32x32 or 64x64 PNG)
+                    </p>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="favicon-url">Favicon Image URL</Label>
+                        <Input
+                          id="favicon-url"
+                          value={settingsFormData.faviconUrl}
+                          onChange={(e) => setSettingsFormData({ ...settingsFormData, faviconUrl: e.target.value })}
+                          placeholder="https://i.ibb.co/..."
+                          data-testid="input-favicon-url"
+                        />
+                        <div className="mt-3 flex items-center gap-3">
+                          <input
+                            type="file"
+                            accept="image/png,image/x-icon,image/ico"
+                            onChange={handleFaviconUpload}
+                            className="hidden"
+                            id="favicon-upload"
+                          />
+                          <label htmlFor="favicon-upload">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={isUploadingFavicon}
+                              asChild
+                              data-testid="button-upload-favicon"
+                            >
+                              <span>{isUploadingFavicon ? "Uploading..." : "Upload Favicon"}</span>
+                            </Button>
+                          </label>
+                          <p className="text-sm text-muted-foreground">
+                            {isUploadingFavicon ? "Uploading to ImgBB..." : "PNG or ICO format recommended"}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      {settingsFormData.faviconUrl && (
+                        <div>
+                          <Label>Preview</Label>
+                          <div className="mt-2 flex items-center gap-4">
+                            <div className="h-8 w-8 rounded border bg-muted flex items-center justify-center overflow-hidden">
+                              <img
+                                src={settingsFormData.faviconUrl}
+                                alt="Favicon preview"
+                                className="h-full w-full object-contain"
+                              />
+                            </div>
+                            <div className="h-6 w-6 rounded border bg-muted flex items-center justify-center overflow-hidden">
+                              <img
+                                src={settingsFormData.faviconUrl}
+                                alt="Favicon preview small"
+                                className="h-full w-full object-contain"
+                              />
+                            </div>
+                            <span className="text-sm text-muted-foreground">32px and 24px preview</span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setSettingsFormData({ ...settingsFormData, faviconUrl: "" })}
+                              data-testid="button-remove-favicon"
+                            >
+                              <X className="w-4 h-4 mr-2" />
+                              Remove
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
 
                   <div className="flex justify-end">
                     <Button 
