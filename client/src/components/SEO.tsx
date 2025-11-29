@@ -10,7 +10,8 @@ interface SEOProps {
 export default function SEO({ title, description }: SEOProps) {
   const { data: settings, isLoading } = useQuery<SiteSettings | null>({
     queryKey: ["/api/settings"],
-    staleTime: 1000 * 60 * 5,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {
