@@ -456,7 +456,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/orders", async (req: any, res) => {
     try {
       // Get user ID if authenticated
-      const userId = req.user?.claims?.sub || null;
+      const userId = req.user?.id || null;
       
       // Validate order data
       const orderData = insertOrderSchema.parse({
@@ -524,7 +524,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user orders (Protected)
   app.get("/api/user/orders", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const orders = await storage.getOrdersByUserId(userId);
       res.json(orders);
     } catch (error: any) {
