@@ -1686,6 +1686,33 @@ export default function Admin() {
                               className="max-h-full max-w-full object-contain"
                             />
                           </div>
+                          <div className="mt-3 flex items-center gap-2">
+                            <label htmlFor="logo-upload">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isUploadingLogo}
+                                asChild
+                                data-testid="button-change-logo"
+                              >
+                                <span>
+                                  <Pencil className="w-4 h-4 mr-2" />
+                                  {isUploadingLogo ? "Uploading..." : "Change Logo"}
+                                </span>
+                              </Button>
+                            </label>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setSettingsFormData({ ...settingsFormData, logoUrl: "" })}
+                              data-testid="button-remove-logo"
+                            >
+                              <X className="w-4 h-4 mr-2" />
+                              Remove
+                            </Button>
+                          </div>
                         </div>
                       )}
                     </div>
