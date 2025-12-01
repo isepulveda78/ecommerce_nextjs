@@ -1,7 +1,8 @@
 import { ShoppingCart, Menu, X, User, Search, LogOut, Settings, UserCircle } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import type { SiteSettings } from "@shared/schema";
@@ -12,6 +13,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 interface HeaderProps {
   cartItemCount: number;
@@ -22,7 +28,25 @@ interface HeaderProps {
 export default function Header({ cartItemCount, onCartClick, onSearchClick }: HeaderProps) {
   const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const { isAuthenticated, isAdmin } = useAuth();
+
+  useEffect(() => {
+    if (searchOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [searchOpen]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      setLocation(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
+      setSearchOpen(false);
+      setSearchQuery("");
+    }
+  };
   
   // Fetch site settings for logo
   const { data: settings } = useQuery<SiteSettings | null>({
@@ -85,21 +109,34 @@ export default function Header({ cartItemCount, onCartClick, onSearchClick }: He
 
           {/* Search, Account & Cart Icons */}
           <div className="flex items-center gap-1">
-            {/* Search Icon */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                if (onSearchClick) {
-                  onSearchClick();
-                } else {
-                  setLocation("/shop?focus=search");
-                }
-              }}
-              data-testid="button-search"
-            >
-              <Search className="h-5 w-5" />
-            </Button>
+            {/* Search Dropdown */}
+            <Popover open={searchOpen} onOpenChange={setSearchOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-testid="button-search"
+                >
+                  <Search className="h-5 w-5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 p-2">
+                <form onSubmit={handleSearch} className="flex gap-2">
+                  <Input
+                    ref={searchInputRef}
+                    type="text"
+                    placeholder="Search products..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="flex-1"
+                    data-testid="input-search"
+                  />
+                  <Button type="submit" size="icon" data-testid="button-search-submit">
+                    <Search className="h-4 w-4" />
+                  </Button>
+                </form>
+              </PopoverContent>
+            </Popover>
 
             {/* Account Dropdown */}
             <DropdownMenu>
