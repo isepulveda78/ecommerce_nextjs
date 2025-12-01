@@ -271,7 +271,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const {
         category,
-        metal,
+        color,
         search,
         minPrice,
         maxPrice,
@@ -281,7 +281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const filters = {
         category: category as string | undefined,
-        metal: metal as string | undefined,
+        color: color as string | undefined,
         search: search as string | undefined,
         minPrice: minPrice ? parseFloat(minPrice as string) : undefined,
         maxPrice: maxPrice ? parseFloat(maxPrice as string) : undefined,
