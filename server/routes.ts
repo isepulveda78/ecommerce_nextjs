@@ -676,6 +676,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Get all users
+  app.get("/api/admin/users", isAdmin, async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      // Remove password hashes before sending
+      const safeUsers = users.map(({ passwordHash, ...user }) => user);
+      res.json(safeUsers);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching users: " + error.message });
+    }
+  });
+
+  // Admin: Update user admin status
+  app.patch("/api/admin/users/:id/admin", isAdmin, async (req: any, res) => {
+    try {
+      const { isAdmin: newAdminStatus } = req.body;
+      
+      // Prevent admin from removing their own admin status
+      if (req.params.id === req.user.id && newAdminStatus === 0) {
+        return res.status(400).json({ message: "You cannot remove your own admin privileges" });
+      }
+      
+      const user = await storage.updateUserAdmin(req.params.id, newAdminStatus);
+      const { passwordHash, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error updating user: " + error.message });
+    }
+  });
+
+  // Admin: Delete user
+  app.delete("/api/admin/users/:id", isAdmin, async (req: any, res) => {
+    try {
+      // Prevent admin from deleting themselves
+      if (req.params.id === req.user.id) {
+        return res.status(400).json({ message: "You cannot delete your own account" });
+      }
+      
+      await storage.deleteUser(req.params.id);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ message: "Error deleting user: " + error.message });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
