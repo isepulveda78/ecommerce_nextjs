@@ -48,6 +48,18 @@ export interface ProductsResult {
   totalPages: number;
 }
 
+export interface UserFilters {
+  search?: string;
+  adminStatus?: 'all' | '1' | '0';
+}
+
+export interface UsersResult {
+  users: Omit<User, 'passwordHash'>[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
 export interface IStorage {
   // User methods
   getUser(id: string): Promise<User | undefined>;
@@ -55,6 +67,7 @@ export interface IStorage {
   createUser(userData: UpsertUser): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
   getAllUsers(): Promise<User[]>;
+  getUsers(filters?: UserFilters, pagination?: Pagination): Promise<UsersResult>;
   updateUserAdmin(id: string, isAdmin: number): Promise<User>;
   deleteUser(id: string): Promise<void>;
   
@@ -232,6 +245,60 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(users)
       .orderBy(desc(users.createdAt));
+  }
+
+  async getUsers(filters?: UserFilters, pagination?: Pagination): Promise<UsersResult> {
+    const page = pagination?.page || 1;
+    const limit = pagination?.limit || 10;
+    const offset = (page - 1) * limit;
+
+    // Build WHERE conditions
+    const conditions = [];
+
+    if (filters?.search) {
+      const searchTerm = `%${filters.search}%`;
+      conditions.push(
+        or(
+          like(users.email, searchTerm),
+          like(users.firstName, searchTerm),
+          like(users.lastName, searchTerm)
+        )
+      );
+    }
+
+    if (filters?.adminStatus && filters.adminStatus !== 'all') {
+      conditions.push(eq(users.isAdmin, parseInt(filters.adminStatus)));
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    // Get total count
+    const [countResult] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(users)
+      .where(whereClause);
+    
+    const total = Number(countResult?.count || 0);
+    const totalPages = Math.ceil(total / limit);
+
+    // Get paginated results
+    const userRows = await db
+      .select()
+      .from(users)
+      .where(whereClause)
+      .orderBy(desc(users.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    // Strip password hashes from results
+    const safeUsers = userRows.map(({ passwordHash, ...user }) => user);
+
+    return {
+      users: safeUsers,
+      total,
+      page,
+      totalPages,
+    };
   }
 
   async updateUserAdmin(id: string, isAdmin: number): Promise<User> {
