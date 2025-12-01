@@ -640,17 +640,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createColorVariant(variant: InsertColorVariant): Promise<ColorVariant> {
+    const normalizedVariant = {
+      ...variant,
+      hexValue: variant.hexValue?.trim() || null,
+    };
     const [created] = await db
       .insert(colorVariants)
-      .values(variant)
+      .values(normalizedVariant)
       .returning();
     return created;
   }
 
   async updateColorVariant(id: string, variantData: Partial<InsertColorVariant>): Promise<ColorVariant> {
+    const normalizedData = {
+      ...variantData,
+      ...(variantData.hexValue !== undefined && {
+        hexValue: variantData.hexValue?.trim() || null,
+      }),
+    };
     const [updated] = await db
       .update(colorVariants)
-      .set(variantData)
+      .set(normalizedData)
       .where(eq(colorVariants.id, id))
       .returning();
     if (!updated) {
