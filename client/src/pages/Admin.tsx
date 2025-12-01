@@ -30,7 +30,7 @@ import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
-import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings, CustomOrder, UpdateCustomOrderStatus } from "@shared/schema";
+import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings, CustomOrder, UpdateCustomOrderStatus, ContactMessage } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 
 export default function Admin() {
@@ -110,6 +110,10 @@ export default function Admin() {
   const [isCustomOrderDialogOpen, setIsCustomOrderDialogOpen] = useState(false);
   const [customOrderNotes, setCustomOrderNotes] = useState("");
   const [customOrderNewStatus, setCustomOrderNewStatus] = useState("");
+  
+  // Contact messages state
+  const [selectedContactMessage, setSelectedContactMessage] = useState<ContactMessage | null>(null);
+  const [isContactMessageDialogOpen, setIsContactMessageDialogOpen] = useState(false);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -176,6 +180,11 @@ export default function Admin() {
       if (!response.ok) throw new Error("Failed to fetch custom orders");
       return response.json();
     },
+  });
+
+  // Fetch contact messages
+  const { data: contactMessages, isLoading: contactMessagesLoading } = useQuery<ContactMessage[]>({
+    queryKey: ["/api/admin/contact-messages"],
   });
 
   // Load settings into form when available
@@ -431,6 +440,42 @@ export default function Admin() {
         }, 500);
         return;
       }
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Contact message mutations
+  const markMessageReadMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("PATCH", `/api/admin/contact-messages/${id}/read`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/contact-messages"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMessageMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/contact-messages/${id}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/contact-messages"] });
+      toast({ title: "Message deleted" });
+      setIsContactMessageDialogOpen(false);
+      setSelectedContactMessage(null);
+    },
+    onError: (error: Error) => {
       toast({
         title: "Error",
         description: error.message,
@@ -1056,6 +1101,14 @@ export default function Admin() {
             <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
             <TabsTrigger value="categories" data-testid="tab-categories">Categories</TabsTrigger>
             <TabsTrigger value="custom-orders" data-testid="tab-custom-orders">Custom Orders</TabsTrigger>
+            <TabsTrigger value="messages" data-testid="tab-messages" className="relative">
+              Messages
+              {contactMessages && contactMessages.filter(m => m.isRead === 0).length > 0 && (
+                <span className="ml-1.5 inline-flex items-center justify-center w-5 h-5 text-xs bg-primary text-primary-foreground rounded-full">
+                  {contactMessages.filter(m => m.isRead === 0).length}
+                </span>
+              )}
+            </TabsTrigger>
             <TabsTrigger value="settings" data-testid="tab-settings">Settings</TabsTrigger>
             <TabsTrigger value="about" data-testid="tab-about">About Page</TabsTrigger>
           </TabsList>
@@ -1941,6 +1994,135 @@ export default function Admin() {
                         {updateCustomOrderStatusMutation.isPending ? "Updating..." : "Update Order"}
                       </Button>
                     </div>
+                  </div>
+                )}
+              </DialogContent>
+            </Dialog>
+          </TabsContent>
+
+          {/* Messages Tab */}
+          <TabsContent value="messages">
+            <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h2 className="text-2xl font-semibold">Contact Messages</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {contactMessages?.length || 0} {(contactMessages?.length || 0) === 1 ? 'message' : 'messages'}
+                  {contactMessages && contactMessages.filter(m => m.isRead === 0).length > 0 && (
+                    <span className="ml-2 text-primary">
+                      ({contactMessages.filter(m => m.isRead === 0).length} unread)
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {contactMessagesLoading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+              </div>
+            ) : !contactMessages || contactMessages.length === 0 ? (
+              <Card className="p-12 text-center">
+                <p className="text-muted-foreground">No messages yet.</p>
+              </Card>
+            ) : (
+              <div className="space-y-4">
+                {contactMessages.map((message) => (
+                  <Card 
+                    key={message.id} 
+                    className={`p-6 cursor-pointer hover-elevate ${message.isRead === 0 ? 'border-l-4 border-l-primary' : ''}`}
+                    onClick={() => {
+                      setSelectedContactMessage(message);
+                      setIsContactMessageDialogOpen(true);
+                      if (message.isRead === 0) {
+                        markMessageReadMutation.mutate(message.id);
+                      }
+                    }}
+                    data-testid={`card-message-${message.id}`}
+                  >
+                    <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <h3 className="font-semibold">{message.name}</h3>
+                          {message.isRead === 0 && (
+                            <Badge variant="default" data-testid={`badge-unread-${message.id}`}>
+                              New
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground mb-1">{message.email}</p>
+                        <p className="font-medium text-sm mb-2">{message.subject}</p>
+                        <p className="text-sm text-muted-foreground line-clamp-2">{message.message}</p>
+                      </div>
+                      <div className="text-sm text-muted-foreground text-right">
+                        <p>{new Date(message.createdAt).toLocaleDateString()}</p>
+                        <p className="text-xs">{new Date(message.createdAt).toLocaleTimeString()}</p>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+
+            {/* Message Detail Dialog */}
+            <Dialog open={isContactMessageDialogOpen} onOpenChange={setIsContactMessageDialogOpen}>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Message Details</DialogTitle>
+                </DialogHeader>
+                {selectedContactMessage && (
+                  <div className="space-y-6">
+                    {/* Sender Info Card */}
+                    <Card className="p-4 bg-muted/50">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-lg mb-1">{selectedContactMessage.name}</h3>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            Received on {new Date(selectedContactMessage.createdAt).toLocaleDateString()} at {new Date(selectedContactMessage.createdAt).toLocaleTimeString()}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const subject = encodeURIComponent(`Re: ${selectedContactMessage.subject}`);
+                                const body = encodeURIComponent(`Hi ${selectedContactMessage.name},\n\nThank you for reaching out to us.\n\n`);
+                                window.open(`mailto:${selectedContactMessage.email}?subject=${subject}&body=${body}`, '_blank');
+                              }}
+                              data-testid="button-reply-email"
+                            >
+                              <Mail className="h-4 w-4 mr-2" />
+                              Reply: {selectedContactMessage.email}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+
+                    <div>
+                      <Label className="text-muted-foreground">Subject</Label>
+                      <p className="font-medium text-lg">{selectedContactMessage.subject}</p>
+                    </div>
+
+                    <div>
+                      <Label className="text-muted-foreground">Message</Label>
+                      <div className="mt-2 p-4 bg-muted/30 rounded-lg whitespace-pre-wrap">
+                        {selectedContactMessage.message}
+                      </div>
+                    </div>
+
+                    <Button
+                      variant="destructive"
+                      onClick={() => {
+                        if (confirm("Are you sure you want to delete this message?")) {
+                          deleteMessageMutation.mutate(selectedContactMessage.id);
+                        }
+                      }}
+                      disabled={deleteMessageMutation.isPending}
+                      className="w-full"
+                      data-testid="button-delete-message"
+                    >
+                      {deleteMessageMutation.isPending ? "Deleting..." : "Delete Message"}
+                    </Button>
                   </div>
                 )}
               </DialogContent>
