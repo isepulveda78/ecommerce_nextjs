@@ -6,7 +6,7 @@ import multer from "multer";
 import { JSDOM } from "jsdom";
 import createDOMPurify from "dompurify";
 import { storage } from "./storage";
-import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema, insertSiteSettingsSchema, insertCustomOrderSchema, updateCustomOrderStatusSchema } from "@shared/schema";
+import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema, insertSiteSettingsSchema, insertCustomOrderSchema, updateCustomOrderStatusSchema, insertContactMessageSchema } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth, isAuthenticated, isAdmin } from "./auth";
 
@@ -629,6 +629,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid update data", errors: error.errors });
       }
       res.status(500).json({ message: "Error updating custom order: " + error.message });
+    }
+  });
+
+  // Contact messages routes
+  app.post("/api/contact", async (req, res) => {
+    try {
+      const validatedData = insertContactMessageSchema.parse(req.body);
+      const message = await storage.createContactMessage(validatedData);
+      res.status(201).json({ success: true, message: "Your message has been sent. We'll get back to you soon!" });
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid form data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Error sending message: " + error.message });
+    }
+  });
+
+  // Admin: Get all contact messages
+  app.get("/api/admin/contact-messages", isAdmin, async (req, res) => {
+    try {
+      const messages = await storage.getContactMessages();
+      res.json(messages);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching contact messages: " + error.message });
+    }
+  });
+
+  // Admin: Mark contact message as read
+  app.patch("/api/admin/contact-messages/:id/read", isAdmin, async (req, res) => {
+    try {
+      const message = await storage.markContactMessageRead(req.params.id);
+      res.json(message);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error updating message: " + error.message });
+    }
+  });
+
+  // Admin: Delete contact message
+  app.delete("/api/admin/contact-messages/:id", isAdmin, async (req, res) => {
+    try {
+      await storage.deleteContactMessage(req.params.id);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ message: "Error deleting message: " + error.message });
     }
   });
 
