@@ -116,6 +116,26 @@ export default function Admin() {
   const [selectedContactMessage, setSelectedContactMessage] = useState<ContactMessage | null>(null);
   const [isContactMessageDialogOpen, setIsContactMessageDialogOpen] = useState(false);
 
+  // User management state
+  const [userSearchQuery, setUserSearchQuery] = useState("");
+  const [userSearchDebounced, setUserSearchDebounced] = useState("");
+  const [userAdminFilter, setUserAdminFilter] = useState<'all' | '0' | '1'>('all');
+  const [userCurrentPage, setUserCurrentPage] = useState(1);
+  const usersPerPage = 10;
+
+  // Debounce user search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setUserSearchDebounced(userSearchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [userSearchQuery]);
+
+  // Reset user page when filters change
+  useEffect(() => {
+    setUserCurrentPage(1);
+  }, [userSearchDebounced, userAdminFilter]);
+
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -188,10 +208,26 @@ export default function Admin() {
     queryKey: ["/api/admin/contact-messages"],
   });
 
-  // Fetch users (without password hash - handled by API)
+  // Fetch users with filtering and pagination
   type SafeUser = Omit<User, 'passwordHash'>;
-  const { data: allUsers, isLoading: usersLoading } = useQuery<SafeUser[]>({
-    queryKey: ["/api/admin/users"],
+  interface UsersResult {
+    users: SafeUser[];
+    total: number;
+    page: number;
+    totalPages: number;
+  }
+  const { data: usersResult, isLoading: usersLoading } = useQuery<UsersResult>({
+    queryKey: ["/api/admin/users", userSearchDebounced, userAdminFilter, userCurrentPage],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (userSearchDebounced) params.append("search", userSearchDebounced);
+      if (userAdminFilter !== "all") params.append("admin", userAdminFilter);
+      params.append("page", userCurrentPage.toString());
+      params.append("limit", usersPerPage.toString());
+      const response = await fetch(`/api/admin/users?${params.toString()}`);
+      if (!response.ok) throw new Error("Failed to fetch users");
+      return response.json();
+    },
   });
 
   // Load settings into form when available
@@ -2177,112 +2213,204 @@ export default function Admin() {
             <div className="mb-6">
               <h2 className="text-2xl font-semibold">Registered Users</h2>
               <p className="text-sm text-muted-foreground mt-1">
-                {allUsers?.length || 0} {(allUsers?.length || 0) === 1 ? 'user' : 'users'} registered
+                {usersResult?.total || 0} {(usersResult?.total || 0) === 1 ? 'user' : 'users'} registered
               </p>
+            </div>
+
+            {/* User Filters */}
+            <div className="mb-6 flex flex-wrap gap-4 items-center">
+              <div className="relative flex-1 min-w-[200px] max-w-md">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder="Search by name or email..."
+                  value={userSearchQuery}
+                  onChange={(e) => setUserSearchQuery(e.target.value)}
+                  className="pl-10"
+                  data-testid="input-user-search"
+                />
+                {userSearchQuery && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
+                    onClick={() => setUserSearchQuery("")}
+                    data-testid="button-clear-user-search"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+              <Select
+                value={userAdminFilter}
+                onValueChange={(value) => setUserAdminFilter(value as 'all' | '0' | '1')}
+              >
+                <SelectTrigger className="w-[180px]" data-testid="select-user-admin-filter">
+                  <SelectValue placeholder="Filter by role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Users</SelectItem>
+                  <SelectItem value="1">Admins Only</SelectItem>
+                  <SelectItem value="0">Non-Admins Only</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             {usersLoading ? (
               <div className="text-center py-12">
                 <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
               </div>
-            ) : !allUsers || allUsers.length === 0 ? (
+            ) : !usersResult || usersResult.users.length === 0 ? (
               <Card className="p-12 text-center">
-                <p className="text-muted-foreground">No users registered yet.</p>
+                <p className="text-muted-foreground">
+                  {userSearchQuery || userAdminFilter !== 'all' 
+                    ? 'No users match your filters.' 
+                    : 'No users registered yet.'}
+                </p>
+                {(userSearchQuery || userAdminFilter !== 'all') && (
+                  <Button
+                    variant="outline"
+                    className="mt-4"
+                    onClick={() => {
+                      setUserSearchQuery("");
+                      setUserAdminFilter('all');
+                    }}
+                    data-testid="button-clear-user-filters"
+                  >
+                    Clear Filters
+                  </Button>
+                )}
               </Card>
             ) : (
-              <Card className="overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-muted/50">
-                      <tr>
-                        <th className="text-left p-4 font-medium">Name</th>
-                        <th className="text-left p-4 font-medium">Email</th>
-                        <th className="text-left p-4 font-medium">Joined</th>
-                        <th className="text-center p-4 font-medium">Admin</th>
-                        <th className="text-right p-4 font-medium">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {allUsers.map((user) => (
-                        <tr key={user.id} className="border-t" data-testid={`row-user-${user.id}`}>
-                          <td className="p-4">
-                            <div className="flex items-center gap-3">
-                              {user.profileImageUrl ? (
-                                <img 
-                                  src={user.profileImageUrl} 
-                                  alt={`${user.firstName || ''} ${user.lastName || ''}`}
-                                  className="w-8 h-8 rounded-full object-cover"
-                                />
-                              ) : (
-                                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                                  <span className="text-sm font-medium text-primary">
-                                    {(user.firstName?.[0] || user.email[0]).toUpperCase()}
-                                  </span>
-                                </div>
-                              )}
-                              <span className="font-medium">
-                                {user.firstName || user.lastName 
-                                  ? `${user.firstName || ''} ${user.lastName || ''}`.trim()
-                                  : 'No name'
-                                }
-                              </span>
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            <span className="text-muted-foreground">{user.email}</span>
-                          </td>
-                          <td className="p-4">
-                            <span className="text-sm text-muted-foreground">
-                              {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
-                            </span>
-                          </td>
-                          <td className="p-4 text-center">
-                            <Switch
-                              checked={user.isAdmin === 1}
-                              onCheckedChange={(checked) => {
-                                updateUserAdminMutation.mutate({ 
-                                  id: user.id, 
-                                  isAdmin: checked ? 1 : 0 
-                                });
-                              }}
-                              disabled={updateUserAdminMutation.isPending}
-                              data-testid={`switch-admin-${user.id}`}
-                            />
-                          </td>
-                          <td className="p-4 text-right">
-                            <div className="flex justify-end gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  const subject = encodeURIComponent(`Hello from Ringler Designs`);
-                                  window.open(`mailto:${user.email}?subject=${subject}`, '_blank');
-                                }}
-                                data-testid={`button-email-user-${user.id}`}
-                              >
-                                <Mail className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  if (confirm(`Are you sure you want to delete ${user.email}? This action cannot be undone.`)) {
-                                    deleteUserMutation.mutate(user.id);
-                                  }
-                                }}
-                                disabled={deleteUserMutation.isPending}
-                                data-testid={`button-delete-user-${user.id}`}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </td>
+              <>
+                <Card className="overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-muted/50">
+                        <tr>
+                          <th className="text-left p-4 font-medium">Name</th>
+                          <th className="text-left p-4 font-medium">Email</th>
+                          <th className="text-left p-4 font-medium">Joined</th>
+                          <th className="text-center p-4 font-medium">Admin</th>
+                          <th className="text-right p-4 font-medium">Actions</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
+                      </thead>
+                      <tbody>
+                        {usersResult.users.map((user: SafeUser) => (
+                          <tr key={user.id} className="border-t" data-testid={`row-user-${user.id}`}>
+                            <td className="p-4">
+                              <div className="flex items-center gap-3">
+                                {user.profileImageUrl ? (
+                                  <img 
+                                    src={user.profileImageUrl} 
+                                    alt={`${user.firstName || ''} ${user.lastName || ''}`}
+                                    className="w-8 h-8 rounded-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                                    <span className="text-sm font-medium text-primary">
+                                      {(user.firstName?.[0] || user.email[0]).toUpperCase()}
+                                    </span>
+                                  </div>
+                                )}
+                                <span className="font-medium">
+                                  {user.firstName || user.lastName 
+                                    ? `${user.firstName || ''} ${user.lastName || ''}`.trim()
+                                    : 'No name'
+                                  }
+                                </span>
+                              </div>
+                            </td>
+                            <td className="p-4">
+                              <span className="text-muted-foreground">{user.email}</span>
+                            </td>
+                            <td className="p-4">
+                              <span className="text-sm text-muted-foreground">
+                                {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
+                              </span>
+                            </td>
+                            <td className="p-4 text-center">
+                              <Switch
+                                checked={user.isAdmin === 1}
+                                onCheckedChange={(checked) => {
+                                  updateUserAdminMutation.mutate({ 
+                                    id: user.id, 
+                                    isAdmin: checked ? 1 : 0 
+                                  });
+                                }}
+                                disabled={updateUserAdminMutation.isPending}
+                                data-testid={`switch-admin-${user.id}`}
+                              />
+                            </td>
+                            <td className="p-4 text-right">
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const subject = encodeURIComponent(`Hello from Ringler Designs`);
+                                    window.open(`mailto:${user.email}?subject=${subject}`, '_blank');
+                                  }}
+                                  data-testid={`button-email-user-${user.id}`}
+                                >
+                                  <Mail className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    if (confirm(`Are you sure you want to delete ${user.email}? This action cannot be undone.`)) {
+                                      deleteUserMutation.mutate(user.id);
+                                    }
+                                  }}
+                                  disabled={deleteUserMutation.isPending}
+                                  data-testid={`button-delete-user-${user.id}`}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+
+                {/* Pagination */}
+                {usersResult.totalPages > 1 && (
+                  <div className="mt-6 flex items-center justify-between">
+                    <p className="text-sm text-muted-foreground">
+                      Showing {((userCurrentPage - 1) * usersPerPage) + 1} to {Math.min(userCurrentPage * usersPerPage, usersResult.total)} of {usersResult.total} users
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setUserCurrentPage(p => Math.max(1, p - 1))}
+                        disabled={userCurrentPage === 1}
+                        data-testid="button-user-prev-page"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                        Previous
+                      </Button>
+                      <span className="text-sm text-muted-foreground px-2">
+                        Page {userCurrentPage} of {usersResult.totalPages}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setUserCurrentPage(p => Math.min(usersResult.totalPages, p + 1))}
+                        disabled={userCurrentPage === usersResult.totalPages}
+                        data-testid="button-user-next-page"
+                      >
+                        Next
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </TabsContent>
 
