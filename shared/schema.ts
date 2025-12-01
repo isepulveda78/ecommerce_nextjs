@@ -76,7 +76,7 @@ export const products = pgTable("products", {
   description: text("description").notNull(),
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
   category: text("category").notNull(), // rings, necklaces, bracelets, earrings
-  metal: text("metal").notNull(), // gold, silver, rose-gold, white-gold, platinum
+  color: text("color").notNull(), // blue, green, red, purple, amber, clear, multi, pink, teal
   imageUrl: text("image_url").notNull(),
   images: text("images").array().default([]),
   stock: integer("stock").notNull().default(10),
