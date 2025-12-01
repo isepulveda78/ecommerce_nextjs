@@ -14,6 +14,8 @@ import {
   type CustomOrder,
   type InsertCustomOrder,
   type UpdateCustomOrderStatus,
+  type ContactMessage,
+  type InsertContactMessage,
   users,
   products,
   orders,
@@ -21,6 +23,7 @@ import {
   categories,
   siteSettings,
   customOrders,
+  contactMessages,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, or, like, sql } from "drizzle-orm";
@@ -86,6 +89,13 @@ export interface IStorage {
   getCustomOrder(id: string): Promise<CustomOrder | undefined>;
   createCustomOrder(customOrder: InsertCustomOrder): Promise<CustomOrder>;
   updateCustomOrderStatus(id: string, update: UpdateCustomOrderStatus): Promise<CustomOrder>;
+  
+  // Contact message methods
+  getContactMessages(): Promise<ContactMessage[]>;
+  getContactMessage(id: string): Promise<ContactMessage | undefined>;
+  createContactMessage(message: InsertContactMessage): Promise<ContactMessage>;
+  markContactMessageRead(id: string): Promise<ContactMessage>;
+  deleteContactMessage(id: string): Promise<void>;
 }
 
 // Sample products for seeding
@@ -467,6 +477,46 @@ export class DatabaseStorage implements IStorage {
       throw new Error("Custom order not found");
     }
     return updated;
+  }
+
+  // Contact message methods
+  async getContactMessages(): Promise<ContactMessage[]> {
+    return await db
+      .select()
+      .from(contactMessages)
+      .orderBy(desc(contactMessages.createdAt));
+  }
+
+  async getContactMessage(id: string): Promise<ContactMessage | undefined> {
+    const [message] = await db
+      .select()
+      .from(contactMessages)
+      .where(eq(contactMessages.id, id));
+    return message;
+  }
+
+  async createContactMessage(message: InsertContactMessage): Promise<ContactMessage> {
+    const [created] = await db
+      .insert(contactMessages)
+      .values(message)
+      .returning();
+    return created;
+  }
+
+  async markContactMessageRead(id: string): Promise<ContactMessage> {
+    const [updated] = await db
+      .update(contactMessages)
+      .set({ isRead: 1 })
+      .where(eq(contactMessages.id, id))
+      .returning();
+    if (!updated) {
+      throw new Error("Contact message not found");
+    }
+    return updated;
+  }
+
+  async deleteContactMessage(id: string): Promise<void> {
+    await db.delete(contactMessages).where(eq(contactMessages.id, id));
   }
 
   // Initialize sample products if database is empty
