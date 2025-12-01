@@ -30,7 +30,8 @@ import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
-import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings } from "@shared/schema";
+import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings, CustomOrder, UpdateCustomOrderStatus } from "@shared/schema";
+import { Badge } from "@/components/ui/badge";
 
 export default function Admin() {
   const { toast } = useToast();
@@ -103,6 +104,13 @@ export default function Admin() {
   const [logoCroppedAreaPixels, setLogoCroppedAreaPixels] = useState<Area | null>(null);
   const [isSavingLogo, setIsSavingLogo] = useState(false);
 
+  // Custom orders state
+  const [customOrderStatusFilter, setCustomOrderStatusFilter] = useState("all");
+  const [selectedCustomOrder, setSelectedCustomOrder] = useState<CustomOrder | null>(null);
+  const [isCustomOrderDialogOpen, setIsCustomOrderDialogOpen] = useState(false);
+  const [customOrderNotes, setCustomOrderNotes] = useState("");
+  const [customOrderNewStatus, setCustomOrderNewStatus] = useState("");
+
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -156,6 +164,18 @@ export default function Admin() {
 
   const { data: settings, isLoading: settingsLoading } = useQuery<SiteSettings | null>({
     queryKey: ["/api/settings"],
+  });
+
+  // Fetch custom orders
+  const { data: customOrders, isLoading: customOrdersLoading } = useQuery<CustomOrder[]>({
+    queryKey: ["/api/admin/custom-orders", customOrderStatusFilter],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (customOrderStatusFilter !== "all") params.append("status", customOrderStatusFilter);
+      const response = await fetch(`/api/admin/custom-orders?${params.toString()}`);
+      if (!response.ok) throw new Error("Failed to fetch custom orders");
+      return response.json();
+    },
   });
 
   // Load settings into form when available
@@ -367,6 +387,37 @@ export default function Admin() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
       toast({ title: "Settings updated successfully!" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Session expired. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Custom order status mutation
+  const updateCustomOrderStatusMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: UpdateCustomOrderStatus }) => {
+      await apiRequest("PATCH", `/api/admin/custom-orders/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/custom-orders"] });
+      toast({ title: "Custom order updated successfully!" });
+      setIsCustomOrderDialogOpen(false);
+      setSelectedCustomOrder(null);
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
@@ -1004,6 +1055,7 @@ export default function Admin() {
           <TabsList className="mb-6">
             <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
             <TabsTrigger value="categories" data-testid="tab-categories">Categories</TabsTrigger>
+            <TabsTrigger value="custom-orders" data-testid="tab-custom-orders">Custom Orders</TabsTrigger>
             <TabsTrigger value="settings" data-testid="tab-settings">Settings</TabsTrigger>
             <TabsTrigger value="about" data-testid="tab-about">About Page</TabsTrigger>
           </TabsList>
@@ -1632,6 +1684,239 @@ export default function Admin() {
                 </div>
               </Card>
             )}
+          </TabsContent>
+
+          {/* Custom Orders Tab */}
+          <TabsContent value="custom-orders">
+            <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h2 className="text-2xl font-semibold">Custom Order Requests</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {customOrders?.length || 0} {(customOrders?.length || 0) === 1 ? 'request' : 'requests'}
+                </p>
+              </div>
+              <Select value={customOrderStatusFilter} onValueChange={setCustomOrderStatusFilter}>
+                <SelectTrigger className="w-[180px]" data-testid="select-custom-order-status-filter">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="reviewing">Reviewing</SelectItem>
+                  <SelectItem value="quoted">Quoted</SelectItem>
+                  <SelectItem value="accepted">Accepted</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="declined">Declined</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {customOrdersLoading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+              </div>
+            ) : !customOrders || customOrders.length === 0 ? (
+              <Card className="p-12 text-center">
+                <p className="text-muted-foreground">No custom order requests yet.</p>
+              </Card>
+            ) : (
+              <div className="space-y-4">
+                {customOrders.map((order) => (
+                  <Card 
+                    key={order.id} 
+                    className="p-6 cursor-pointer hover-elevate"
+                    onClick={() => {
+                      setSelectedCustomOrder(order);
+                      setCustomOrderNotes(order.adminNotes || "");
+                      setCustomOrderNewStatus(order.status);
+                      setIsCustomOrderDialogOpen(true);
+                    }}
+                    data-testid={`card-custom-order-${order.id}`}
+                  >
+                    <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <h3 className="font-semibold">{order.customerName}</h3>
+                          <Badge 
+                            variant={
+                              order.status === "completed" ? "default" :
+                              order.status === "declined" ? "destructive" :
+                              order.status === "pending" ? "secondary" :
+                              "outline"
+                            }
+                            data-testid={`badge-status-${order.id}`}
+                          >
+                            {order.status.replace(/_/g, " ")}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground mb-2">{order.customerEmail}</p>
+                        <p className="text-sm line-clamp-2" dangerouslySetInnerHTML={{ __html: order.description }} />
+                        {order.referenceImages && order.referenceImages.length > 0 && (
+                          <div className="flex gap-2 mt-3">
+                            {order.referenceImages.slice(0, 4).map((img, idx) => (
+                              <img 
+                                key={idx} 
+                                src={img} 
+                                alt={`Reference ${idx + 1}`} 
+                                className="w-12 h-12 object-cover rounded"
+                              />
+                            ))}
+                            {order.referenceImages.length > 4 && (
+                              <div className="w-12 h-12 bg-muted rounded flex items-center justify-center text-sm text-muted-foreground">
+                                +{order.referenceImages.length - 4}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-sm text-muted-foreground text-right">
+                        <p>{new Date(order.createdAt).toLocaleDateString()}</p>
+                        {order.budgetRange && (
+                          <p className="mt-1">Budget: {order.budgetRange.replace(/-/g, " ")}</p>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+
+            {/* Custom Order Detail Dialog */}
+            <Dialog open={isCustomOrderDialogOpen} onOpenChange={setIsCustomOrderDialogOpen}>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Custom Order Details</DialogTitle>
+                </DialogHeader>
+                {selectedCustomOrder && (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label className="text-muted-foreground text-sm">Customer Name</Label>
+                        <p className="font-medium">{selectedCustomOrder.customerName}</p>
+                      </div>
+                      <div>
+                        <Label className="text-muted-foreground text-sm">Email</Label>
+                        <p className="font-medium">{selectedCustomOrder.customerEmail}</p>
+                      </div>
+                      {selectedCustomOrder.customerPhone && (
+                        <div>
+                          <Label className="text-muted-foreground text-sm">Phone</Label>
+                          <p className="font-medium">{selectedCustomOrder.customerPhone}</p>
+                        </div>
+                      )}
+                      <div>
+                        <Label className="text-muted-foreground text-sm">Submitted</Label>
+                        <p className="font-medium">{new Date(selectedCustomOrder.createdAt).toLocaleString()}</p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label className="text-muted-foreground text-sm">Description</Label>
+                      <div 
+                        className="mt-1 p-3 bg-muted rounded-lg prose prose-sm max-w-none"
+                        dangerouslySetInnerHTML={{ __html: selectedCustomOrder.description }}
+                      />
+                    </div>
+
+                    {selectedCustomOrder.referenceImages && selectedCustomOrder.referenceImages.length > 0 && (
+                      <div>
+                        <Label className="text-muted-foreground text-sm">Reference Images</Label>
+                        <div className="grid grid-cols-3 gap-2 mt-2">
+                          {selectedCustomOrder.referenceImages.map((img, idx) => (
+                            <a key={idx} href={img} target="_blank" rel="noopener noreferrer">
+                              <img 
+                                src={img} 
+                                alt={`Reference ${idx + 1}`} 
+                                className="w-full h-24 object-cover rounded hover:opacity-80 transition-opacity"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-4">
+                      {selectedCustomOrder.metalPreference && (
+                        <div>
+                          <Label className="text-muted-foreground text-sm">Metal Preference</Label>
+                          <p className="font-medium capitalize">{selectedCustomOrder.metalPreference.replace(/-/g, " ")}</p>
+                        </div>
+                      )}
+                      {selectedCustomOrder.gemstonePreference && (
+                        <div>
+                          <Label className="text-muted-foreground text-sm">Gemstone/Glass</Label>
+                          <p className="font-medium">{selectedCustomOrder.gemstonePreference}</p>
+                        </div>
+                      )}
+                      {selectedCustomOrder.budgetRange && (
+                        <div>
+                          <Label className="text-muted-foreground text-sm">Budget Range</Label>
+                          <p className="font-medium">{selectedCustomOrder.budgetRange.replace(/-/g, " ")}</p>
+                        </div>
+                      )}
+                      {selectedCustomOrder.timeline && (
+                        <div>
+                          <Label className="text-muted-foreground text-sm">Timeline</Label>
+                          <p className="font-medium capitalize">{selectedCustomOrder.timeline.replace(/-/g, " ")}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="border-t pt-6 space-y-4">
+                      <div>
+                        <Label htmlFor="order-status">Status</Label>
+                        <Select value={customOrderNewStatus} onValueChange={setCustomOrderNewStatus}>
+                          <SelectTrigger data-testid="select-update-custom-order-status">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="pending">Pending</SelectItem>
+                            <SelectItem value="reviewing">Reviewing</SelectItem>
+                            <SelectItem value="quoted">Quoted</SelectItem>
+                            <SelectItem value="accepted">Accepted</SelectItem>
+                            <SelectItem value="in_progress">In Progress</SelectItem>
+                            <SelectItem value="completed">Completed</SelectItem>
+                            <SelectItem value="declined">Declined</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div>
+                        <Label htmlFor="admin-notes">Admin Notes</Label>
+                        <Textarea
+                          id="admin-notes"
+                          value={customOrderNotes}
+                          onChange={(e) => setCustomOrderNotes(e.target.value)}
+                          placeholder="Add internal notes about this request..."
+                          className="mt-1"
+                          data-testid="textarea-admin-notes"
+                        />
+                      </div>
+
+                      <Button
+                        onClick={() => {
+                          if (selectedCustomOrder) {
+                            updateCustomOrderStatusMutation.mutate({
+                              id: selectedCustomOrder.id,
+                              data: {
+                                status: customOrderNewStatus as UpdateCustomOrderStatus["status"],
+                                adminNotes: customOrderNotes,
+                              },
+                            });
+                          }
+                        }}
+                        disabled={updateCustomOrderStatusMutation.isPending}
+                        className="w-full"
+                        data-testid="button-update-custom-order"
+                      >
+                        {updateCustomOrderStatusMutation.isPending ? "Updating..." : "Update Order"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </DialogContent>
+            </Dialog>
           </TabsContent>
 
           {/* Settings Tab */}
