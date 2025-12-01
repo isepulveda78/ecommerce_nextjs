@@ -9,6 +9,8 @@ import {
   type UpsertUser,
   type Category,
   type InsertCategory,
+  type ColorVariant,
+  type InsertColorVariant,
   type SiteSettings,
   type InsertSiteSettings,
   type CustomOrder,
@@ -21,6 +23,7 @@ import {
   orders,
   orderItems,
   categories,
+  colorVariants,
   siteSettings,
   customOrders,
   contactMessages,
@@ -112,6 +115,14 @@ export interface IStorage {
   createContactMessage(message: InsertContactMessage): Promise<ContactMessage>;
   markContactMessageRead(id: string): Promise<ContactMessage>;
   deleteContactMessage(id: string): Promise<void>;
+  
+  // Color variant methods
+  getColorVariants(): Promise<ColorVariant[]>;
+  getColorVariant(id: string): Promise<ColorVariant | undefined>;
+  createColorVariant(variant: InsertColorVariant): Promise<ColorVariant>;
+  updateColorVariant(id: string, variant: Partial<InsertColorVariant>): Promise<ColorVariant>;
+  deleteColorVariant(id: string): Promise<void>;
+  isColorVariantInUse(slug: string): Promise<boolean>;
 }
 
 // Sample products for seeding
@@ -610,6 +621,57 @@ export class DatabaseStorage implements IStorage {
 
   async deleteContactMessage(id: string): Promise<void> {
     await db.delete(contactMessages).where(eq(contactMessages.id, id));
+  }
+
+  // Color variant methods
+  async getColorVariants(): Promise<ColorVariant[]> {
+    return await db
+      .select()
+      .from(colorVariants)
+      .orderBy(colorVariants.name);
+  }
+
+  async getColorVariant(id: string): Promise<ColorVariant | undefined> {
+    const [variant] = await db
+      .select()
+      .from(colorVariants)
+      .where(eq(colorVariants.id, id));
+    return variant;
+  }
+
+  async createColorVariant(variant: InsertColorVariant): Promise<ColorVariant> {
+    const [created] = await db
+      .insert(colorVariants)
+      .values(variant)
+      .returning();
+    return created;
+  }
+
+  async updateColorVariant(id: string, variantData: Partial<InsertColorVariant>): Promise<ColorVariant> {
+    const [updated] = await db
+      .update(colorVariants)
+      .set(variantData)
+      .where(eq(colorVariants.id, id))
+      .returning();
+    if (!updated) {
+      throw new Error("Color variant not found");
+    }
+    return updated;
+  }
+
+  async deleteColorVariant(id: string): Promise<void> {
+    const result = await db.delete(colorVariants).where(eq(colorVariants.id, id)).returning();
+    if (result.length === 0) {
+      throw new Error("Color variant not found");
+    }
+  }
+
+  async isColorVariantInUse(slug: string): Promise<boolean> {
+    const [result] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(products)
+      .where(eq(products.color, slug));
+    return Number(result?.count || 0) > 0;
   }
 
   // Initialize sample products if database is empty

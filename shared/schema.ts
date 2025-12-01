@@ -68,6 +68,27 @@ export const insertCategorySchema = createInsertSchema(categories).omit({
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
 export type Category = typeof categories.$inferSelect;
 
+// Color variants table - for dynamic color management
+export const colorVariants = pgTable("color_variants", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull().unique(),
+  slug: text("slug").notNull().unique(),
+  hexValue: varchar("hex_value", { length: 7 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertColorVariantSchema = createInsertSchema(colorVariants).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  name: z.string().min(1, "Name is required").max(50),
+  slug: z.string().min(1, "Slug is required").max(50).regex(/^[a-z0-9-]+$/, "Slug must be lowercase letters, numbers, and hyphens only"),
+  hexValue: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color (e.g., #FF5733)").optional().or(z.literal("")),
+});
+
+export type InsertColorVariant = z.infer<typeof insertColorVariantSchema>;
+export type ColorVariant = typeof colorVariants.$inferSelect;
+
 // Products table
 export const products = pgTable("products", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
