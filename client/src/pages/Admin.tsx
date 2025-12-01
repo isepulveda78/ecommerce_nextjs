@@ -30,7 +30,7 @@ import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
-import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings, CustomOrder, UpdateCustomOrderStatus, ContactMessage, User } from "@shared/schema";
+import type { Product, InsertProduct, Category, InsertCategory, ColorVariant, InsertColorVariant, SiteSettings, InsertSiteSettings, CustomOrder, UpdateCustomOrderStatus, ContactMessage, User } from "@shared/schema";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 
@@ -72,6 +72,16 @@ export default function Admin() {
     description: "",
   });
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
+
+  // Color variant state
+  const [isColorVariantDialogOpen, setIsColorVariantDialogOpen] = useState(false);
+  const [editingColorVariant, setEditingColorVariant] = useState<ColorVariant | null>(null);
+  const [colorVariantFormData, setColorVariantFormData] = useState<InsertColorVariant>({
+    name: "",
+    slug: "",
+    hexValue: "",
+  });
+  const [colorSlugManuallyEdited, setColorSlugManuallyEdited] = useState(false);
 
   // Settings state
   const [settingsFormData, setSettingsFormData] = useState({
@@ -185,6 +195,10 @@ export default function Admin() {
 
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ["/api/admin/categories"],
+  });
+
+  const { data: colorVariants, isLoading: colorVariantsLoading } = useQuery<ColorVariant[]>({
+    queryKey: ["/api/admin/color-variants"],
   });
 
   const { data: settings, isLoading: settingsLoading } = useQuery<SiteSettings | null>({
@@ -431,6 +445,98 @@ export default function Admin() {
     },
   });
 
+  // Color variant mutations
+  const createColorVariantMutation = useMutation({
+    mutationFn: async (data: InsertColorVariant) => {
+      await apiRequest("POST", "/api/admin/color-variants", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/color-variants"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/color-variants"] });
+      toast({ title: "Color created successfully!" });
+      setIsColorVariantDialogOpen(false);
+      resetColorVariantForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Session expired. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateColorVariantMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<InsertColorVariant> }) => {
+      await apiRequest("PUT", `/api/admin/color-variants/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/color-variants"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/color-variants"] });
+      toast({ title: "Color updated successfully!" });
+      setIsColorVariantDialogOpen(false);
+      resetColorVariantForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Session expired. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteColorVariantMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/color-variants/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/color-variants"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/color-variants"] });
+      toast({ title: "Color deleted successfully!" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Session expired. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Settings mutation
   const updateSettingsMutation = useMutation({
     mutationFn: async (data: Partial<InsertSiteSettings>) => {
@@ -652,6 +758,37 @@ export default function Admin() {
       updateCategoryMutation.mutate({ id: editingCategory.id, data: categoryFormData });
     } else {
       createCategoryMutation.mutate(categoryFormData);
+    }
+  };
+
+  // Color variant handlers
+  const resetColorVariantForm = () => {
+    setColorVariantFormData({
+      name: "",
+      slug: "",
+      hexValue: "",
+    });
+    setEditingColorVariant(null);
+    setColorSlugManuallyEdited(false);
+  };
+
+  const handleEditColorVariant = (variant: ColorVariant) => {
+    setEditingColorVariant(variant);
+    setColorVariantFormData({
+      name: variant.name,
+      slug: variant.slug,
+      hexValue: variant.hexValue || "",
+    });
+    setColorSlugManuallyEdited(true);
+    setIsColorVariantDialogOpen(true);
+  };
+
+  const handleColorVariantSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingColorVariant) {
+      updateColorVariantMutation.mutate({ id: editingColorVariant.id, data: colorVariantFormData });
+    } else {
+      createColorVariantMutation.mutate(colorVariantFormData);
     }
   };
 
@@ -1178,6 +1315,7 @@ export default function Admin() {
           <TabsList className="mb-6 flex-wrap">
             <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
             <TabsTrigger value="categories" data-testid="tab-categories">Categories</TabsTrigger>
+            <TabsTrigger value="color-variants" data-testid="tab-color-variants">Colors</TabsTrigger>
             <TabsTrigger value="custom-orders" data-testid="tab-custom-orders">Custom Orders</TabsTrigger>
             <TabsTrigger value="messages" data-testid="tab-messages" className="relative">
               Messages
@@ -1812,6 +1950,191 @@ export default function Admin() {
                                   }
                                 }}
                                 data-testid={`button-delete-category-${category.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* Color Variants Tab */}
+          <TabsContent value="color-variants">
+            <div className="mb-6 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-semibold">Color Variants</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Manage colors available for products
+                </p>
+              </div>
+              <Dialog open={isColorVariantDialogOpen} onOpenChange={setIsColorVariantDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button onClick={resetColorVariantForm} data-testid="button-add-color">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Color
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>{editingColorVariant ? "Edit Color" : "Add New Color"}</DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleColorVariantSubmit} className="space-y-4">
+                    <div>
+                      <Label htmlFor="color-name">Color Name</Label>
+                      <Input
+                        id="color-name"
+                        value={colorVariantFormData.name}
+                        onChange={(e) => {
+                          const name = e.target.value;
+                          setColorVariantFormData((prev) => ({ 
+                            ...prev, 
+                            name,
+                            slug: colorSlugManuallyEdited ? prev.slug : generateSlug(name)
+                          }));
+                        }}
+                        required
+                        placeholder="e.g., Ocean Blue"
+                        data-testid="input-color-name"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="color-slug">Slug</Label>
+                      <Input
+                        id="color-slug"
+                        value={colorVariantFormData.slug}
+                        onChange={(e) => {
+                          setColorVariantFormData({ ...colorVariantFormData, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') });
+                          setColorSlugManuallyEdited(true);
+                        }}
+                        required
+                        placeholder="e.g., ocean-blue"
+                        data-testid="input-color-slug"
+                      />
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {editingColorVariant 
+                          ? "URL-friendly identifier" 
+                          : "Auto-generated from name, or enter manually"}
+                      </p>
+                    </div>
+                    <div>
+                      <Label htmlFor="color-hex">Hex Color (Optional)</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="color-hex"
+                          value={colorVariantFormData.hexValue || ""}
+                          onChange={(e) => {
+                            let value = e.target.value;
+                            if (value && !value.startsWith('#')) {
+                              value = '#' + value;
+                            }
+                            setColorVariantFormData({ ...colorVariantFormData, hexValue: value });
+                          }}
+                          placeholder="#FF5733"
+                          maxLength={7}
+                          data-testid="input-color-hex"
+                        />
+                        {colorVariantFormData.hexValue && /^#[0-9A-Fa-f]{6}$/.test(colorVariantFormData.hexValue) && (
+                          <div 
+                            className="w-10 h-10 rounded border flex-shrink-0"
+                            style={{ backgroundColor: colorVariantFormData.hexValue }}
+                          />
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Used for color preview swatch
+                      </p>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-4">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsColorVariantDialogOpen(false)}
+                        data-testid="button-cancel-color"
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        disabled={createColorVariantMutation.isPending || updateColorVariantMutation.isPending}
+                        data-testid="button-save-color"
+                      >
+                        {editingColorVariant ? "Update Color" : "Create Color"}
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            {colorVariantsLoading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+              </div>
+            ) : !colorVariants || colorVariants.length === 0 ? (
+              <Card className="p-12 text-center">
+                <p className="text-muted-foreground mb-4">No color variants yet.</p>
+                <Button onClick={() => { resetColorVariantForm(); setIsColorVariantDialogOpen(true); }}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Your First Color
+                </Button>
+              </Card>
+            ) : (
+              <Card>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="border-b">
+                      <tr>
+                        <th className="text-left p-4 font-semibold">Preview</th>
+                        <th className="text-left p-4 font-semibold">Name</th>
+                        <th className="text-left p-4 font-semibold">Slug</th>
+                        <th className="text-left p-4 font-semibold">Hex Value</th>
+                        <th className="text-right p-4 font-semibold">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {colorVariants.map((variant) => (
+                        <tr key={variant.id} className="border-b last:border-0" data-testid={`row-color-${variant.id}`}>
+                          <td className="p-4">
+                            {variant.hexValue ? (
+                              <div 
+                                className="w-8 h-8 rounded border"
+                                style={{ backgroundColor: variant.hexValue }}
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded border bg-muted flex items-center justify-center text-xs text-muted-foreground">
+                                N/A
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-4 font-medium">{variant.name}</td>
+                          <td className="p-4 text-muted-foreground">{variant.slug}</td>
+                          <td className="p-4 text-muted-foreground font-mono">{variant.hexValue || '-'}</td>
+                          <td className="p-4">
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEditColorVariant(variant)}
+                                data-testid={`button-edit-color-${variant.id}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => {
+                                  if (confirm("Are you sure you want to delete this color? This will fail if any products are using it.")) {
+                                    deleteColorVariantMutation.mutate(variant.id);
+                                  }
+                                }}
+                                disabled={deleteColorVariantMutation.isPending}
+                                data-testid={`button-delete-color-${variant.id}`}
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
