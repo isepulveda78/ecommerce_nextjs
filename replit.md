@@ -44,6 +44,7 @@ Preferred communication style: Simple, everyday language.
 - **Contact Page:** Form with validation, success notifications, contact information, store hours, "Why Choose Us" section.
 - **About Page:** Dynamic content (hero, brand story, values, craftsmanship, ethical sourcing), rich text editing, image uploads, server-side HTML sanitization (DOMPurify).
 - **Admin Panel:** Protected interface (`/admin`) for full CRUD on Products and Categories. Includes product filtering/pagination, category slug generation, and comprehensive site settings management (hero image, logo, about page content) with ImgBB integration for image uploads and rich text editing with security features.
+- **Custom Order System:** Customer-facing request form (`/custom-order`) for describing custom jewelry pieces with reference image uploads, design preferences (metal, gemstone, budget, timeline), and rich text description. Admin panel includes Custom Orders tab for viewing/filtering requests by status and updating order status with admin notes. Status workflow: pending → reviewing → quoted → accepted → in_progress → completed/declined.
 
 ## External Dependencies
 
