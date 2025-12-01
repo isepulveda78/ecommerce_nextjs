@@ -40,8 +40,8 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
     }).format(parseFloat(price));
   };
 
-  const formatMetal = (metal: string) => {
-    return metal.split('-').map(word => 
+  const formatColor = (color: string) => {
+    return color.split('-').map(word => 
       word.charAt(0).toUpperCase() + word.slice(1)
     ).join(' ');
   };
@@ -202,7 +202,7 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
                   {formatPrice(product.price)}
                 </p>
                 <div className="flex gap-2 items-center">
-                  <Badge variant="secondary">{formatMetal(product.metal)}</Badge>
+                  <Badge variant="secondary">{formatColor(product.color)}</Badge>
                   <Badge variant="secondary">{product.category}</Badge>
                   {product.stock < 5 && product.stock > 0 && (
                     <Badge variant="destructive">Only {product.stock} left</Badge>
@@ -230,8 +230,8 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
                 <h3 className="font-semibold">Specifications</h3>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Material</span>
-                    <span className="font-medium">{formatMetal(product.metal)}</span>
+                    <span className="text-muted-foreground">Color</span>
+                    <span className="font-medium">{formatColor(product.color)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Category</span>

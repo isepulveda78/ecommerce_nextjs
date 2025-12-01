@@ -189,7 +189,7 @@ export const cartItemSchema = z.object({
     price: z.string(),
     imageUrl: z.string(),
     category: z.string(),
-    metal: z.string(),
+    color: z.string(),
   }),
   quantity: z.number().int().positive(),
 });

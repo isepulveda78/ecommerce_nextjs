@@ -17,8 +17,8 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
     }).format(parseFloat(price));
   };
 
-  const formatMetal = (metal: string) => {
-    return metal.split('-').map(word => 
+  const formatColor = (color: string) => {
+    return color.split('-').map(word => 
       word.charAt(0).toUpperCase() + word.slice(1)
     ).join(' ');
   };
@@ -52,7 +52,7 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
             {product.name}
           </h3>
         </Link>
-        <p className="text-sm text-muted-foreground mb-3">{formatMetal(product.metal)}</p>
+        <p className="text-sm text-muted-foreground mb-3">{formatColor(product.color)}</p>
         <p className="text-xl font-semibold mb-4 text-center" data-testid={`text-product-price-${product.id}`}>
           {formatPrice(product.price)}
         </p>

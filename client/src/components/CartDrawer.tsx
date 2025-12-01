@@ -67,7 +67,7 @@ export default function CartDrawer({
                             {item.product.name}
                           </h4>
                           <p className="text-sm text-muted-foreground">
-                            {item.product.metal.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+                            {item.product.color.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
                           </p>
                         </div>
                         <Button

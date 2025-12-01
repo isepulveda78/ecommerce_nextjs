@@ -64,7 +64,7 @@ function Router() {
               price: product.price,
               imageUrl: product.imageUrl,
               category: product.category,
-              metal: product.metal,
+              color: product.color,
             },
             quantity: 1,
           },

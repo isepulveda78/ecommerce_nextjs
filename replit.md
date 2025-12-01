@@ -36,7 +36,7 @@ Preferred communication style: Simple, everyday language.
 - **Scripts:** `dev`, `build`, `start`, `check`, `db:push`.
 
 ### Key Features
-- **Product Catalog:** Server-side filtering (category, metal, search, price), dynamic category loading, pagination, product detail pages, stock indicators.
+- **Product Catalog:** Server-side filtering (category, color, search, price), dynamic category loading, pagination, product detail pages, stock indicators. Colors include: blue, green, red, purple, amber, clear, multi, pink, teal.
 - **Shopping Cart:** Side drawer, real-time quantity updates, item removal, subtotal calculation, LocalStorage persistence.
 - **Checkout Flow:** Multi-step form, Square Web Payments card entry, order confirmation, Zod validation.
 - **Authentication System:** Custom email/password authentication with minimalist login/signup pages (no logos), password requirements (min 8 characters), optional name fields, session persistence using PostgreSQL, bcrypt password hashing, Zod validation.

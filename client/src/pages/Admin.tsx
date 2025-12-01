@@ -47,7 +47,7 @@ export default function Admin() {
     description: "",
     price: "",
     category: "",
-    metal: "gold",
+    color: "blue",
     imageUrl: "",
     images: [],
     stock: 10,
@@ -57,7 +57,7 @@ export default function Admin() {
   // Product filter state
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [selectedMetal, setSelectedMetal] = useState("all");
+  const [selectedColor, setSelectedColor] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   
   // Image upload state
@@ -153,15 +153,15 @@ export default function Admin() {
   // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedCategory, selectedMetal, searchQuery]);
+  }, [selectedCategory, selectedColor, searchQuery]);
 
   // Fetch products and categories
   const { data: productsResult, isLoading: productsLoading } = useQuery({
-    queryKey: ["/api/products", selectedCategory, selectedMetal, searchQuery, currentPage],
+    queryKey: ["/api/products", selectedCategory, selectedColor, searchQuery, currentPage],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedCategory !== "all") params.append("category", selectedCategory);
-      if (selectedMetal !== "all") params.append("metal", selectedMetal);
+      if (selectedColor !== "all") params.append("color", selectedColor);
       if (searchQuery) params.append("search", searchQuery);
       params.append("page", currentPage.toString());
       params.append("limit", "12");
@@ -570,7 +570,7 @@ export default function Admin() {
       description: "",
       price: "",
       category: "",
-      metal: "gold",
+      color: "blue",
       imageUrl: "",
       images: [],
       stock: 10,
@@ -587,7 +587,7 @@ export default function Admin() {
       description: product.description,
       price: product.price,
       category: product.category,
-      metal: product.metal,
+      color: product.color,
       imageUrl: product.imageUrl,
       images: product.images || [],
       stock: product.stock,
@@ -606,7 +606,7 @@ export default function Admin() {
       description: product.description,
       price: product.price,
       category: product.category,
-      metal: product.metal,
+      color: product.color,
       imageUrl: product.imageUrl,
       images: product.images || [],
       stock: product.stock,
@@ -1313,20 +1313,24 @@ export default function Admin() {
                         </Select>
                       </div>
                       <div>
-                        <Label htmlFor="metal">Metal</Label>
+                        <Label htmlFor="color">Color</Label>
                         <Select
-                          value={productFormData.metal}
-                          onValueChange={(value) => setProductFormData({ ...productFormData, metal: value })}
+                          value={productFormData.color}
+                          onValueChange={(value) => setProductFormData({ ...productFormData, color: value })}
                         >
-                          <SelectTrigger data-testid="select-product-metal">
+                          <SelectTrigger data-testid="select-product-color">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="gold">Gold</SelectItem>
-                            <SelectItem value="silver">Silver</SelectItem>
-                            <SelectItem value="rose-gold">Rose Gold</SelectItem>
-                            <SelectItem value="white-gold">White Gold</SelectItem>
-                            <SelectItem value="platinum">Platinum</SelectItem>
+                            <SelectItem value="blue">Blue</SelectItem>
+                            <SelectItem value="green">Green</SelectItem>
+                            <SelectItem value="red">Red</SelectItem>
+                            <SelectItem value="purple">Purple</SelectItem>
+                            <SelectItem value="amber">Amber</SelectItem>
+                            <SelectItem value="clear">Clear</SelectItem>
+                            <SelectItem value="multi">Multi</SelectItem>
+                            <SelectItem value="pink">Pink</SelectItem>
+                            <SelectItem value="teal">Teal</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -1537,28 +1541,32 @@ export default function Admin() {
                   </Select>
                 </div>
                 <div className="w-[180px]">
-                  <Label htmlFor="admin-metal-filter" className="mb-2 block">Metal Type</Label>
-                  <Select value={selectedMetal} onValueChange={setSelectedMetal}>
-                    <SelectTrigger id="admin-metal-filter" data-testid="select-admin-metal">
+                  <Label htmlFor="admin-color-filter" className="mb-2 block">Color</Label>
+                  <Select value={selectedColor} onValueChange={setSelectedColor}>
+                    <SelectTrigger id="admin-color-filter" data-testid="select-admin-color">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Metals</SelectItem>
-                      <SelectItem value="gold">Gold</SelectItem>
-                      <SelectItem value="silver">Silver</SelectItem>
-                      <SelectItem value="rose-gold">Rose Gold</SelectItem>
-                      <SelectItem value="white-gold">White Gold</SelectItem>
-                      <SelectItem value="platinum">Platinum</SelectItem>
+                      <SelectItem value="all">All Colors</SelectItem>
+                      <SelectItem value="blue">Blue</SelectItem>
+                      <SelectItem value="green">Green</SelectItem>
+                      <SelectItem value="red">Red</SelectItem>
+                      <SelectItem value="purple">Purple</SelectItem>
+                      <SelectItem value="amber">Amber</SelectItem>
+                      <SelectItem value="clear">Clear</SelectItem>
+                      <SelectItem value="multi">Multi</SelectItem>
+                      <SelectItem value="pink">Pink</SelectItem>
+                      <SelectItem value="teal">Teal</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                {(searchQuery || selectedCategory !== "all" || selectedMetal !== "all") && (
+                {(searchQuery || selectedCategory !== "all" || selectedColor !== "all") && (
                   <Button
                     variant="outline"
                     onClick={() => {
                       setSearchQuery("");
                       setSelectedCategory("all");
-                      setSelectedMetal("all");
+                      setSelectedColor("all");
                     }}
                     data-testid="button-clear-all-filters"
                   >
