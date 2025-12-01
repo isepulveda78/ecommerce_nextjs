@@ -2,7 +2,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -27,6 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Upload, X, CheckCircle2, Sparkles, Clock, MessageSquare } from "lucide-react";
 import SEO from "@/components/SEO";
+import { useAuth } from "@/hooks/useAuth";
 
 const customOrderFormSchema = z.object({
   customerName: z.string().min(1, "Name is required").max(100),
@@ -43,10 +45,24 @@ type CustomOrderFormData = z.infer<typeof customOrderFormSchema>;
 
 export default function CustomOrder() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Login Required",
+        description: "Please log in to request a custom order.",
+        variant: "destructive",
+      });
+      setLocation("/login");
+    }
+  }, [authLoading, isAuthenticated, setLocation, toast]);
 
   const form = useForm<CustomOrderFormData>({
     resolver: zodResolver(customOrderFormSchema),
@@ -138,6 +154,15 @@ export default function CustomOrder() {
       referenceImages: uploadedImages,
     });
   };
+
+  // Show loading state while checking authentication
+  if (authLoading || !isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
 
   if (isSubmitted) {
     return (
