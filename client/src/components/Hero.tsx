@@ -19,7 +19,7 @@ export default function Hero() {
   return (
     <section className="py-12 px-6">
       <div className="max-w-[960px] mx-auto">
-        <div className="relative h-[80vh] flex items-center justify-center overflow-hidden rounded-lg">
+        <div className="relative h-[40vh] flex items-center justify-center overflow-hidden rounded-lg">
           {/* Background Image with Dark Overlay */}
           <div className="absolute inset-0">
             <img
