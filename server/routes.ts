@@ -693,6 +693,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { isAdmin: newAdminStatus } = req.body;
       
+      // Validate that isAdmin is strictly 0 or 1
+      if (newAdminStatus !== 0 && newAdminStatus !== 1) {
+        return res.status(400).json({ message: "Invalid admin status value. Must be 0 or 1." });
+      }
+      
       // Prevent admin from removing their own admin status
       if (req.params.id === req.user.id && newAdminStatus === 0) {
         return res.status(400).json({ message: "You cannot remove your own admin privileges" });

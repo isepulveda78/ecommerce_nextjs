@@ -30,7 +30,8 @@ import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
-import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings, CustomOrder, UpdateCustomOrderStatus, ContactMessage } from "@shared/schema";
+import type { Product, InsertProduct, Category, InsertCategory, SiteSettings, InsertSiteSettings, CustomOrder, UpdateCustomOrderStatus, ContactMessage, User } from "@shared/schema";
+import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 
 export default function Admin() {
@@ -185,6 +186,12 @@ export default function Admin() {
   // Fetch contact messages
   const { data: contactMessages, isLoading: contactMessagesLoading } = useQuery<ContactMessage[]>({
     queryKey: ["/api/admin/contact-messages"],
+  });
+
+  // Fetch users (without password hash - handled by API)
+  type SafeUser = Omit<User, 'passwordHash'>;
+  const { data: allUsers, isLoading: usersLoading } = useQuery<SafeUser[]>({
+    queryKey: ["/api/admin/users"],
   });
 
   // Load settings into form when available
@@ -474,6 +481,41 @@ export default function Admin() {
       toast({ title: "Message deleted" });
       setIsContactMessageDialogOpen(false);
       setSelectedContactMessage(null);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // User management mutations
+  const updateUserAdminMutation = useMutation({
+    mutationFn: async ({ id, isAdmin }: { id: string; isAdmin: number }) => {
+      await apiRequest("PATCH", `/api/admin/users/${id}/admin`, { isAdmin });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "User updated successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/users/${id}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "User deleted" });
     },
     onError: (error: Error) => {
       toast({
@@ -1097,7 +1139,7 @@ export default function Admin() {
         <h1 className="text-4xl font-serif font-bold mb-8" data-testid="heading-admin">Admin Panel</h1>
 
         <Tabs defaultValue="products" className="w-full">
-          <TabsList className="mb-6">
+          <TabsList className="mb-6 flex-wrap">
             <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
             <TabsTrigger value="categories" data-testid="tab-categories">Categories</TabsTrigger>
             <TabsTrigger value="custom-orders" data-testid="tab-custom-orders">Custom Orders</TabsTrigger>
@@ -1109,6 +1151,7 @@ export default function Admin() {
                 </span>
               )}
             </TabsTrigger>
+            <TabsTrigger value="users" data-testid="tab-users">Users</TabsTrigger>
             <TabsTrigger value="settings" data-testid="tab-settings">Settings</TabsTrigger>
             <TabsTrigger value="about" data-testid="tab-about">About Page</TabsTrigger>
           </TabsList>
@@ -2127,6 +2170,120 @@ export default function Admin() {
                 )}
               </DialogContent>
             </Dialog>
+          </TabsContent>
+
+          {/* Users Tab */}
+          <TabsContent value="users">
+            <div className="mb-6">
+              <h2 className="text-2xl font-semibold">Registered Users</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                {allUsers?.length || 0} {(allUsers?.length || 0) === 1 ? 'user' : 'users'} registered
+              </p>
+            </div>
+
+            {usersLoading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+              </div>
+            ) : !allUsers || allUsers.length === 0 ? (
+              <Card className="p-12 text-center">
+                <p className="text-muted-foreground">No users registered yet.</p>
+              </Card>
+            ) : (
+              <Card className="overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-muted/50">
+                      <tr>
+                        <th className="text-left p-4 font-medium">Name</th>
+                        <th className="text-left p-4 font-medium">Email</th>
+                        <th className="text-left p-4 font-medium">Joined</th>
+                        <th className="text-center p-4 font-medium">Admin</th>
+                        <th className="text-right p-4 font-medium">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {allUsers.map((user) => (
+                        <tr key={user.id} className="border-t" data-testid={`row-user-${user.id}`}>
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              {user.profileImageUrl ? (
+                                <img 
+                                  src={user.profileImageUrl} 
+                                  alt={`${user.firstName || ''} ${user.lastName || ''}`}
+                                  className="w-8 h-8 rounded-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                                  <span className="text-sm font-medium text-primary">
+                                    {(user.firstName?.[0] || user.email[0]).toUpperCase()}
+                                  </span>
+                                </div>
+                              )}
+                              <span className="font-medium">
+                                {user.firstName || user.lastName 
+                                  ? `${user.firstName || ''} ${user.lastName || ''}`.trim()
+                                  : 'No name'
+                                }
+                              </span>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <span className="text-muted-foreground">{user.email}</span>
+                          </td>
+                          <td className="p-4">
+                            <span className="text-sm text-muted-foreground">
+                              {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
+                            </span>
+                          </td>
+                          <td className="p-4 text-center">
+                            <Switch
+                              checked={user.isAdmin === 1}
+                              onCheckedChange={(checked) => {
+                                updateUserAdminMutation.mutate({ 
+                                  id: user.id, 
+                                  isAdmin: checked ? 1 : 0 
+                                });
+                              }}
+                              disabled={updateUserAdminMutation.isPending}
+                              data-testid={`switch-admin-${user.id}`}
+                            />
+                          </td>
+                          <td className="p-4 text-right">
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const subject = encodeURIComponent(`Hello from Ringler Designs`);
+                                  window.open(`mailto:${user.email}?subject=${subject}`, '_blank');
+                                }}
+                                data-testid={`button-email-user-${user.id}`}
+                              >
+                                <Mail className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  if (confirm(`Are you sure you want to delete ${user.email}? This action cannot be undone.`)) {
+                                    deleteUserMutation.mutate(user.id);
+                                  }
+                                }}
+                                disabled={deleteUserMutation.isPending}
+                                data-testid={`button-delete-user-${user.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
           </TabsContent>
 
           {/* Settings Tab */}
