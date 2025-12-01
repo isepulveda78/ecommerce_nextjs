@@ -11,12 +11,16 @@ import {
   type InsertCategory,
   type SiteSettings,
   type InsertSiteSettings,
+  type CustomOrder,
+  type InsertCustomOrder,
+  type UpdateCustomOrderStatus,
   users,
   products,
   orders,
   orderItems,
   categories,
   siteSettings,
+  customOrders,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, or, like, sql } from "drizzle-orm";
@@ -76,6 +80,12 @@ export interface IStorage {
   // Site settings methods
   getSiteSettings(): Promise<SiteSettings | null>;
   updateSiteSettings(settings: Partial<InsertSiteSettings>): Promise<SiteSettings>;
+  
+  // Custom order methods
+  getCustomOrders(status?: string): Promise<CustomOrder[]>;
+  getCustomOrder(id: string): Promise<CustomOrder | undefined>;
+  createCustomOrder(customOrder: InsertCustomOrder): Promise<CustomOrder>;
+  updateCustomOrderStatus(id: string, update: UpdateCustomOrderStatus): Promise<CustomOrder>;
 }
 
 // Sample products for seeding
@@ -410,6 +420,53 @@ export class DatabaseStorage implements IStorage {
         .returning();
       return created;
     }
+  }
+
+  // Custom order methods
+  async getCustomOrders(status?: string): Promise<CustomOrder[]> {
+    if (status) {
+      return await db
+        .select()
+        .from(customOrders)
+        .where(eq(customOrders.status, status))
+        .orderBy(desc(customOrders.createdAt));
+    }
+    return await db
+      .select()
+      .from(customOrders)
+      .orderBy(desc(customOrders.createdAt));
+  }
+
+  async getCustomOrder(id: string): Promise<CustomOrder | undefined> {
+    const [customOrder] = await db
+      .select()
+      .from(customOrders)
+      .where(eq(customOrders.id, id));
+    return customOrder;
+  }
+
+  async createCustomOrder(customOrder: InsertCustomOrder): Promise<CustomOrder> {
+    const [created] = await db
+      .insert(customOrders)
+      .values(customOrder)
+      .returning();
+    return created;
+  }
+
+  async updateCustomOrderStatus(id: string, update: UpdateCustomOrderStatus): Promise<CustomOrder> {
+    const [updated] = await db
+      .update(customOrders)
+      .set({
+        status: update.status,
+        adminNotes: update.adminNotes,
+        updatedAt: new Date(),
+      })
+      .where(eq(customOrders.id, id))
+      .returning();
+    if (!updated) {
+      throw new Error("Custom order not found");
+    }
+    return updated;
   }
 
   // Initialize sample products if database is empty
