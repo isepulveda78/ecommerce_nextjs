@@ -1,19 +1,26 @@
-import { ShoppingCart, Menu, X, User } from "lucide-react";
+import { ShoppingCart, Menu, X, User, Search, LogOut, Settings, UserCircle } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import type { SiteSettings } from "@shared/schema";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface HeaderProps {
   cartItemCount: number;
   onCartClick: () => void;
+  onSearchClick?: () => void;
 }
 
-export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
-  const [location] = useLocation();
+export default function Header({ cartItemCount, onCartClick, onSearchClick }: HeaderProps) {
+  const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isAuthenticated, isAdmin } = useAuth();
   
@@ -74,64 +81,90 @@ export default function Header({ cartItemCount, onCartClick }: HeaderProps) {
                 </Button>
               </Link>
             ))}
-            {isAuthenticated ? (
-              <>
-                {isAdmin && (
-                  <Link href="/admin">
-                    <Button
-                      variant="ghost"
-                      className={location === "/admin" ? "bg-accent" : ""}
-                      data-testid="link-admin"
-                    >
-                      Admin
-                    </Button>
-                  </Link>
-                )}
-                <Link href="/account">
-                  <Button variant="ghost" data-testid="link-account">
-                    Account
-                  </Button>
-                </Link>
-                <Button 
-                  variant="ghost" 
-                  data-testid="button-logout"
-                  onClick={async () => {
-                    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
-                    window.location.href = "/";
-                  }}
-                >
-                  Logout
-                </Button>
-              </>
-            ) : (
-              <>
-                <Link href="/login">
-                  <Button variant="ghost" data-testid="link-login">
-                    Login
-                  </Button>
-                </Link>
-                <Link href="/signup">
-                  <Button variant="ghost" data-testid="link-sign-up">
-                    Sign Up
-                  </Button>
-                </Link>
-              </>
-            )}
           </nav>
 
-          {/* Account & Cart Icons */}
-          <div className="flex items-center gap-2">
-            {isAuthenticated && (
-              <Link href="/account">
+          {/* Search, Account & Cart Icons */}
+          <div className="flex items-center gap-1">
+            {/* Search Icon */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                if (onSearchClick) {
+                  onSearchClick();
+                } else {
+                  setLocation("/shop?focus=search");
+                }
+              }}
+              data-testid="button-search"
+            >
+              <Search className="h-5 w-5" />
+            </Button>
+
+            {/* Account Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  data-testid="button-account"
+                  data-testid="button-account-menu"
                 >
                   <User className="h-5 w-5" />
                 </Button>
-              </Link>
-            )}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                {isAuthenticated ? (
+                  <>
+                    <DropdownMenuItem 
+                      onClick={() => setLocation("/account")}
+                      data-testid="dropdown-account"
+                    >
+                      <UserCircle className="mr-2 h-4 w-4" />
+                      My Account
+                    </DropdownMenuItem>
+                    {isAdmin && (
+                      <DropdownMenuItem 
+                        onClick={() => setLocation("/admin")}
+                        data-testid="dropdown-admin"
+                      >
+                        <Settings className="mr-2 h-4 w-4" />
+                        Admin Panel
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem 
+                      onClick={async () => {
+                        await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+                        window.location.href = "/";
+                      }}
+                      data-testid="dropdown-logout"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Logout
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <>
+                    <DropdownMenuItem 
+                      onClick={() => setLocation("/login")}
+                      data-testid="dropdown-login"
+                    >
+                      <User className="mr-2 h-4 w-4" />
+                      Login
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => setLocation("/signup")}
+                      data-testid="dropdown-signup"
+                    >
+                      <UserCircle className="mr-2 h-4 w-4" />
+                      Sign Up
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Cart Icon */}
             <Button
               variant="ghost"
               size="icon"
