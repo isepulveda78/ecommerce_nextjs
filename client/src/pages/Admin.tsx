@@ -25,7 +25,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Pencil, Trash2, Plus, Search, X, ChevronLeft, ChevronRight, Copy, ZoomIn, ZoomOut } from "lucide-react";
+import { Pencil, Trash2, Plus, Search, X, ChevronLeft, ChevronRight, Copy, ZoomIn, ZoomOut, Mail, Phone } from "lucide-react";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import Cropper from "react-easy-crop";
@@ -1790,26 +1790,54 @@ export default function Admin() {
                 </DialogHeader>
                 {selectedCustomOrder && (
                   <div className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label className="text-muted-foreground text-sm">Customer Name</Label>
-                        <p className="font-medium">{selectedCustomOrder.customerName}</p>
-                      </div>
-                      <div>
-                        <Label className="text-muted-foreground text-sm">Email</Label>
-                        <p className="font-medium">{selectedCustomOrder.customerEmail}</p>
-                      </div>
-                      {selectedCustomOrder.customerPhone && (
-                        <div>
-                          <Label className="text-muted-foreground text-sm">Phone</Label>
-                          <p className="font-medium">{selectedCustomOrder.customerPhone}</p>
+                    {/* Customer Info Card */}
+                    <Card className="p-4 bg-muted/50">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-lg mb-1">{selectedCustomOrder.customerName}</h3>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            Submitted on {new Date(selectedCustomOrder.createdAt).toLocaleDateString()} at {new Date(selectedCustomOrder.createdAt).toLocaleTimeString()}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const subject = encodeURIComponent(`Re: Your Custom Order Request`);
+                                const body = encodeURIComponent(`Hi ${selectedCustomOrder.customerName},\n\nThank you for your custom order request. \n\n`);
+                                window.open(`mailto:${selectedCustomOrder.customerEmail}?subject=${subject}&body=${body}`, '_blank');
+                              }}
+                              data-testid="button-email-customer"
+                            >
+                              <Mail className="h-4 w-4 mr-2" />
+                              Email: {selectedCustomOrder.customerEmail}
+                            </Button>
+                            {selectedCustomOrder.customerPhone && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => window.open(`tel:${selectedCustomOrder.customerPhone}`, '_blank')}
+                                data-testid="button-call-customer"
+                              >
+                                <Phone className="h-4 w-4 mr-2" />
+                                Call: {selectedCustomOrder.customerPhone}
+                              </Button>
+                            )}
+                          </div>
                         </div>
-                      )}
-                      <div>
-                        <Label className="text-muted-foreground text-sm">Submitted</Label>
-                        <p className="font-medium">{new Date(selectedCustomOrder.createdAt).toLocaleString()}</p>
+                        <Badge 
+                          variant={
+                            selectedCustomOrder.status === "completed" ? "default" :
+                            selectedCustomOrder.status === "declined" ? "destructive" :
+                            selectedCustomOrder.status === "pending" ? "secondary" :
+                            "outline"
+                          }
+                          className="text-sm"
+                        >
+                          {selectedCustomOrder.status.replace(/_/g, " ")}
+                        </Badge>
                       </div>
-                    </div>
+                    </Card>
 
                     <div>
                       <Label className="text-muted-foreground text-sm">Description</Label>
