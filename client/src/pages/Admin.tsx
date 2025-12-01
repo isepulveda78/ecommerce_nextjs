@@ -1457,18 +1457,26 @@ export default function Admin() {
                           onValueChange={(value) => setProductFormData({ ...productFormData, color: value })}
                         >
                           <SelectTrigger data-testid="select-product-color">
-                            <SelectValue />
+                            <SelectValue placeholder="Select color" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="blue">Blue</SelectItem>
-                            <SelectItem value="green">Green</SelectItem>
-                            <SelectItem value="red">Red</SelectItem>
-                            <SelectItem value="purple">Purple</SelectItem>
-                            <SelectItem value="amber">Amber</SelectItem>
-                            <SelectItem value="clear">Clear</SelectItem>
-                            <SelectItem value="multi">Multi</SelectItem>
-                            <SelectItem value="pink">Pink</SelectItem>
-                            <SelectItem value="teal">Teal</SelectItem>
+                            {colorVariants && colorVariants.length > 0 ? (
+                              colorVariants.map((variant) => (
+                                <SelectItem key={variant.id} value={variant.slug}>
+                                  <div className="flex items-center gap-2">
+                                    {variant.hexValue && (
+                                      <div 
+                                        className="w-4 h-4 rounded-full border"
+                                        style={{ backgroundColor: variant.hexValue }}
+                                      />
+                                    )}
+                                    {variant.name}
+                                  </div>
+                                </SelectItem>
+                              ))
+                            ) : (
+                              <SelectItem value="" disabled>No colors available</SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
                       </div>
@@ -1686,15 +1694,19 @@ export default function Admin() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Colors</SelectItem>
-                      <SelectItem value="blue">Blue</SelectItem>
-                      <SelectItem value="green">Green</SelectItem>
-                      <SelectItem value="red">Red</SelectItem>
-                      <SelectItem value="purple">Purple</SelectItem>
-                      <SelectItem value="amber">Amber</SelectItem>
-                      <SelectItem value="clear">Clear</SelectItem>
-                      <SelectItem value="multi">Multi</SelectItem>
-                      <SelectItem value="pink">Pink</SelectItem>
-                      <SelectItem value="teal">Teal</SelectItem>
+                      {colorVariants?.map((variant) => (
+                        <SelectItem key={variant.id} value={variant.slug}>
+                          <div className="flex items-center gap-2">
+                            {variant.hexValue && (
+                              <div 
+                                className="w-4 h-4 rounded-full border"
+                                style={{ backgroundColor: variant.hexValue }}
+                              />
+                            )}
+                            {variant.name}
+                          </div>
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
