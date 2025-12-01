@@ -66,8 +66,20 @@ export default function Contact() {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="py-16 md:py-24 px-6 bg-muted/30">
-        <div className="max-w-[960px] mx-auto text-center">
+      <section 
+        className="py-16 md:py-24 px-6 relative overflow-hidden"
+        style={{
+          background: `
+            linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(233,225,245,0.7) 25%, rgba(255,255,255,0.85) 50%, rgba(225,215,240,0.6) 75%, rgba(255,255,255,0.9) 100%),
+            radial-gradient(ellipse at 20% 30%, rgba(200,180,230,0.4) 0%, transparent 50%),
+            radial-gradient(ellipse at 80% 70%, rgba(220,200,245,0.35) 0%, transparent 45%),
+            radial-gradient(ellipse at 60% 20%, rgba(245,240,255,0.5) 0%, transparent 40%),
+            radial-gradient(ellipse at 30% 80%, rgba(235,225,250,0.4) 0%, transparent 50%),
+            linear-gradient(180deg, #ffffff 0%, #f5f0ff 100%)
+          `
+        }}
+      >
+        <div className="max-w-[960px] mx-auto text-center relative z-10">
           <h1 className="font-serif text-4xl md:text-5xl font-medium mb-4">
             Get in Touch
           </h1>
