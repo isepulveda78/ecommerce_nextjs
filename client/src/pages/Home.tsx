@@ -26,7 +26,17 @@ export default function Home({ onAddToCart }: HomeProps) {
     },
   });
 
+  const { data: newArrivalsData, isLoading: isLoadingNewArrivals } = useQuery<ProductsResult>({
+    queryKey: ["/api/products", "new-arrivals"],
+    queryFn: async () => {
+      const response = await fetch("/api/products?limit=4&sort=newest");
+      if (!response.ok) throw new Error("Failed to fetch new arrivals");
+      return response.json();
+    },
+  });
+
   const featuredProducts = data?.products || [];
+  const newArrivals = newArrivalsData?.products || [];
 
   return (
     <div>
@@ -94,6 +104,46 @@ export default function Home({ onAddToCart }: HomeProps) {
                 Safe and encrypted transactions
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* New Arrivals Section */}
+      <section className="py-16 md:py-24 px-6" data-testid="section-new-arrivals">
+        <div className="max-w-[960px] mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="font-serif text-3xl md:text-4xl font-medium mb-4">
+              New Arrivals
+            </h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              The latest additions to our collection
+            </p>
+          </div>
+
+          {isLoadingNewArrivals ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="aspect-square bg-muted rounded-lg animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {newArrivals.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onAddToCart={onAddToCart}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="text-center mt-12">
+            <Link href="/shop">
+              <Button variant="outline" size="lg" data-testid="button-view-new-arrivals">
+                View All New Arrivals
+              </Button>
+            </Link>
           </div>
         </div>
       </section>

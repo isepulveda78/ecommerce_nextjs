@@ -101,10 +101,12 @@ export const products = pgTable("products", {
   imageUrl: text("image_url").notNull(),
   images: text("images").array().default([]),
   stock: integer("stock").notNull().default(10),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const insertProductSchema = createInsertSchema(products).omit({
   id: true,
+  createdAt: true,
 });
 
 export type InsertProduct = z.infer<typeof insertProductSchema>;

@@ -37,6 +37,7 @@ export interface ProductFilters {
   search?: string;
   minPrice?: number;
   maxPrice?: number;
+  sort?: 'newest' | 'name';
 }
 
 export interface Pagination {
@@ -408,11 +409,17 @@ export class DatabaseStorage implements IStorage {
     const total = Number(countResult.count);
     const totalPages = Math.ceil(total / limit);
 
+    // Determine sort order
+    const sortOrder = filters?.sort === 'newest' 
+      ? desc(products.createdAt) 
+      : products.name;
+
     // Get paginated products
     const productsList = await db
       .select()
       .from(products)
       .where(whereClause)
+      .orderBy(sortOrder)
       .limit(limit)
       .offset(offset);
 

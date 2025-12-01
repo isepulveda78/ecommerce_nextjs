@@ -275,6 +275,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         search,
         minPrice,
         maxPrice,
+        sort,
         page = '1',
         limit = '12'
       } = req.query;
@@ -285,6 +286,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         search: search as string | undefined,
         minPrice: minPrice ? parseFloat(minPrice as string) : undefined,
         maxPrice: maxPrice ? parseFloat(maxPrice as string) : undefined,
+        sort: sort === 'newest' ? 'newest' as const : undefined,
       };
 
       const pagination = {
