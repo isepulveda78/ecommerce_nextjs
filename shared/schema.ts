@@ -97,7 +97,7 @@ export const products = pgTable("products", {
   description: text("description").notNull(),
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
   category: text("category").notNull(), // rings, necklaces, bracelets, earrings
-  color: text("color").notNull(), // blue, green, red, purple, amber, clear, multi, pink, teal
+  colors: text("colors").array().notNull().default([]), // array of color slugs available for this product
   imageUrl: text("image_url").notNull(),
   images: text("images").array().default([]),
   stock: integer("stock").notNull().default(10),
@@ -145,6 +145,7 @@ export const orderItems = pgTable("order_items", {
   productId: varchar("product_id").notNull(),
   productName: text("product_name").notNull(),
   productPrice: decimal("product_price", { precision: 10, scale: 2 }).notNull(),
+  selectedColor: text("selected_color"), // The color slug chosen by customer
   quantity: integer("quantity").notNull(),
 });
 
@@ -210,8 +211,8 @@ export const cartItemSchema = z.object({
     price: z.string(),
     imageUrl: z.string(),
     category: z.string(),
-    color: z.string(),
   }),
+  selectedColor: z.string(), // The color slug chosen by the customer
   quantity: z.number().int().positive(),
 });
 
