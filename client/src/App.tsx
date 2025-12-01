@@ -16,6 +16,7 @@ import Account from "@/pages/Account";
 import Contact from "@/pages/Contact";
 import About from "@/pages/About";
 import Privacy from "@/pages/Privacy";
+import CustomOrder from "@/pages/CustomOrder";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
 import Header from "@/components/Header";
@@ -137,6 +138,7 @@ function Router() {
           <Route path="/contact" component={Contact} />
           <Route path="/about" component={About} />
           <Route path="/privacy" component={Privacy} />
+          <Route path="/custom-order" component={CustomOrder} />
           <Route component={NotFound} />
         </Switch>
       </main>
