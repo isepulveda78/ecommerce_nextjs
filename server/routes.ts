@@ -6,7 +6,7 @@ import multer from "multer";
 import { JSDOM } from "jsdom";
 import createDOMPurify from "dompurify";
 import { storage } from "./storage";
-import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema, insertSiteSettingsSchema, insertCustomOrderSchema, updateCustomOrderStatusSchema, insertContactMessageSchema } from "@shared/schema";
+import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema, insertColorVariantSchema, insertSiteSettingsSchema, insertCustomOrderSchema, updateCustomOrderStatusSchema, insertContactMessageSchema } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth, isAuthenticated, isAdmin } from "./auth";
 
@@ -744,6 +744,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true });
     } catch (error: any) {
       res.status(500).json({ message: "Error deleting user: " + error.message });
+    }
+  });
+
+  // Color Variants Routes
+  
+  // Public: Get all color variants
+  app.get("/api/color-variants", async (req, res) => {
+    try {
+      const variants = await storage.getColorVariants();
+      res.json(variants);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching color variants: " + error.message });
+    }
+  });
+
+  // Admin: Get all color variants
+  app.get("/api/admin/color-variants", isAdmin, async (req, res) => {
+    try {
+      const variants = await storage.getColorVariants();
+      res.json(variants);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching color variants: " + error.message });
+    }
+  });
+
+  // Admin: Create color variant
+  app.post("/api/admin/color-variants", isAdmin, async (req, res) => {
+    try {
+      const variantData = insertColorVariantSchema.parse(req.body);
+      const variant = await storage.createColorVariant(variantData);
+      res.status(201).json(variant);
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid color variant data", errors: error.errors });
+      }
+      if (error.message?.includes('duplicate')) {
+        return res.status(400).json({ message: "A color with this name or slug already exists" });
+      }
+      res.status(500).json({ message: "Error creating color variant: " + error.message });
+    }
+  });
+
+  // Admin: Update color variant
+  app.put("/api/admin/color-variants/:id", isAdmin, async (req, res) => {
+    try {
+      const variantData = insertColorVariantSchema.partial().parse(req.body);
+      const variant = await storage.updateColorVariant(req.params.id, variantData);
+      res.json(variant);
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid color variant data", errors: error.errors });
+      }
+      if (error.message === "Color variant not found") {
+        return res.status(404).json({ message: "Color variant not found" });
+      }
+      if (error.message?.includes('duplicate')) {
+        return res.status(400).json({ message: "A color with this name or slug already exists" });
+      }
+      res.status(500).json({ message: "Error updating color variant: " + error.message });
+    }
+  });
+
+  // Admin: Delete color variant
+  app.delete("/api/admin/color-variants/:id", isAdmin, async (req, res) => {
+    try {
+      // Get the variant first to check if it's in use
+      const variant = await storage.getColorVariant(req.params.id);
+      if (!variant) {
+        return res.status(404).json({ message: "Color variant not found" });
+      }
+      
+      // Check if any products are using this color
+      const inUse = await storage.isColorVariantInUse(variant.slug);
+      if (inUse) {
+        return res.status(400).json({ message: "Cannot delete this color. It is currently assigned to one or more products." });
+      }
+      
+      await storage.deleteColorVariant(req.params.id);
+      res.json({ success: true, message: "Color variant deleted successfully" });
+    } catch (error: any) {
+      if (error.message === "Color variant not found") {
+        return res.status(404).json({ message: "Color variant not found" });
+      }
+      res.status(500).json({ message: "Error deleting color variant: " + error.message });
     }
   });
 
