@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import type { CartItem } from "@shared/schema";
+import type { CartItem, ColorVariant } from "@shared/schema";
 import { useLocation } from "wouter";
 
 declare global {
@@ -61,6 +62,20 @@ function CheckoutForm({ cartItems, onOrderComplete, squareConfig }: CheckoutForm
   const [, setLocation] = useLocation();
   const cardRef = useRef<Card | null>(null);
   const cardContainerRef = useRef<HTMLDivElement>(null);
+
+  const { data: colorVariants } = useQuery<ColorVariant[]>({
+    queryKey: ["/api/color-variants"],
+  });
+
+  const getColorName = (slug: string) => {
+    const variant = colorVariants?.find(v => v.slug === slug);
+    return variant?.name || slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  };
+
+  const getColorHex = (slug: string) => {
+    const variant = colorVariants?.find(v => v.slug === slug);
+    return variant?.hexValue || null;
+  };
 
   const form = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutFormSchema),
@@ -183,6 +198,7 @@ function CheckoutForm({ cartItems, onOrderComplete, squareConfig }: CheckoutForm
           productId: item.product.id,
           productName: item.product.name,
           productPrice: item.product.price,
+          selectedColor: item.selectedColor,
           quantity: item.quantity,
         })),
       };
@@ -360,22 +376,34 @@ function CheckoutForm({ cartItems, onOrderComplete, squareConfig }: CheckoutForm
         <Card className="p-6">
           <h2 className="text-2xl font-serif font-medium mb-6">Order Summary</h2>
           <div className="space-y-4 mb-6">
-            {cartItems.map((item) => (
-              <div key={item.product.id} className="flex gap-4" data-testid={`summary-item-${item.product.id}`}>
-                <img
-                  src={item.product.imageUrl}
-                  alt={item.product.name}
-                  className="w-16 h-16 object-cover rounded-md"
-                />
-                <div className="flex-1">
-                  <p className="font-semibold">{item.product.name}</p>
-                  <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
-                  <p className="font-medium">
-                    {formatPrice((parseFloat(item.product.price) * item.quantity).toString())}
-                  </p>
+            {cartItems.map((item) => {
+              const itemKey = `${item.product.id}-${item.selectedColor}`;
+              const colorHex = getColorHex(item.selectedColor);
+              return (
+                <div key={itemKey} className="flex gap-4" data-testid={`summary-item-${itemKey}`}>
+                  <img
+                    src={item.product.imageUrl}
+                    alt={item.product.name}
+                    className="w-16 h-16 object-cover rounded-md"
+                  />
+                  <div className="flex-1">
+                    <p className="font-semibold">{item.product.name}</p>
+                    <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      {colorHex && (
+                        <span 
+                          className="w-3 h-3 rounded-full border inline-block"
+                          style={{ backgroundColor: colorHex }}
+                        />
+                      )}
+                      {getColorName(item.selectedColor)} • Qty: {item.quantity}
+                    </p>
+                    <p className="font-medium">
+                      {formatPrice((parseFloat(item.product.price) * item.quantity).toString())}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <Separator className="mb-4" />
           <div className="space-y-2">

@@ -37,16 +37,17 @@ function Router() {
     localStorage.setItem("cart", JSON.stringify(cartItems));
   }, [cartItems]);
 
-  const addToCart = (product: Product) => {
+  const addToCart = (product: Product, selectedColor?: string) => {
+    const colorToUse = selectedColor || (product.colors && product.colors.length > 0 ? product.colors[0] : 'default');
     setCartItems((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
+      const existing = prev.find((item) => item.product.id === product.id && item.selectedColor === colorToUse);
       if (existing) {
         toast({
           title: "Updated cart",
           description: `Increased quantity of ${product.name}`,
         });
         return prev.map((item) =>
-          item.product.id === product.id
+          item.product.id === product.id && item.selectedColor === colorToUse
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
@@ -64,8 +65,8 @@ function Router() {
               price: product.price,
               imageUrl: product.imageUrl,
               category: product.category,
-              color: product.color,
             },
+            selectedColor: colorToUse,
             quantity: 1,
           },
         ];
@@ -73,17 +74,21 @@ function Router() {
     });
   };
 
-  const updateQuantity = (productId: string, newQuantity: number) => {
+  const updateQuantity = (productId: string, selectedColor: string, newQuantity: number) => {
     if (newQuantity < 1) return;
     setCartItems((prev) =>
       prev.map((item) =>
-        item.product.id === productId ? { ...item, quantity: newQuantity } : item
+        item.product.id === productId && item.selectedColor === selectedColor 
+          ? { ...item, quantity: newQuantity } 
+          : item
       )
     );
   };
 
-  const removeItem = (productId: string) => {
-    setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
+  const removeItem = (productId: string, selectedColor: string) => {
+    setCartItems((prev) => prev.filter((item) => 
+      !(item.product.id === productId && item.selectedColor === selectedColor)
+    ));
     toast({
       title: "Removed from cart",
       description: "Item has been removed from your cart",

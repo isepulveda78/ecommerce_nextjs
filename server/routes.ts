@@ -483,6 +483,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             productId: item.productId,
             productName: item.productName,
             productPrice: item.productPrice,
+            selectedColor: item.selectedColor || null,
             quantity: item.quantity,
           });
           await storage.createOrderItem(orderItemData);

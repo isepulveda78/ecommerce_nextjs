@@ -2,14 +2,19 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
-import type { Product } from "@shared/schema";
+import { useQuery } from "@tanstack/react-query";
+import type { Product, ColorVariant } from "@shared/schema";
 
 interface ProductCardProps {
   product: Product;
-  onAddToCart: (product: Product) => void;
+  onAddToCart: (product: Product, selectedColor?: string) => void;
 }
 
 export default function ProductCard({ product, onAddToCart }: ProductCardProps) {
+  const { data: colorVariants } = useQuery<ColorVariant[]>({
+    queryKey: ["/api/color-variants"],
+  });
+
   const formatPrice = (price: string) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -17,11 +22,11 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
     }).format(parseFloat(price));
   };
 
-  const formatColor = (color: string) => {
-    return color.split('-').map(word => 
-      word.charAt(0).toUpperCase() + word.slice(1)
-    ).join(' ');
+  const getColorVariant = (slug: string) => {
+    return colorVariants?.find(v => v.slug === slug);
   };
+
+  const hasMultipleColors = product.colors && product.colors.length > 1;
 
   return (
     <Card className="group overflow-hidden hover-elevate transition-all duration-300" data-testid={`card-product-${product.id}`}>
@@ -52,22 +57,59 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
             {product.name}
           </h3>
         </Link>
-        <p className="text-sm text-muted-foreground mb-3">{formatColor(product.color)}</p>
+        {product.colors && product.colors.length > 0 && (
+          <div className="flex items-center gap-1.5 mb-3">
+            {product.colors.slice(0, 4).map(colorSlug => {
+              const variant = getColorVariant(colorSlug);
+              return variant?.hexValue ? (
+                <div 
+                  key={colorSlug}
+                  className="w-4 h-4 rounded-full border"
+                  style={{ backgroundColor: variant.hexValue }}
+                  title={variant.name}
+                />
+              ) : (
+                <div 
+                  key={colorSlug}
+                  className="w-4 h-4 rounded-full bg-muted border"
+                  title={colorSlug}
+                />
+              );
+            })}
+            {product.colors.length > 4 && (
+              <span className="text-xs text-muted-foreground">+{product.colors.length - 4}</span>
+            )}
+          </div>
+        )}
         <p className="text-xl font-semibold mb-4 text-center" data-testid={`text-product-price-${product.id}`}>
           {formatPrice(product.price)}
         </p>
         <div className="flex justify-center">
-          <Button
-            size="sm"
-            onClick={(e) => {
-              e.preventDefault();
-              onAddToCart(product);
-            }}
-            disabled={product.stock === 0}
-            data-testid={`button-add-to-cart-${product.id}`}
-          >
-            {product.stock === 0 ? "Sold Out" : "Add to Cart"}
-          </Button>
+          {hasMultipleColors ? (
+            <Link href={`/product/${product.slug}`}>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={product.stock === 0}
+                data-testid={`button-select-options-${product.id}`}
+              >
+                {product.stock === 0 ? "Sold Out" : "Select Options"}
+              </Button>
+            </Link>
+          ) : (
+            <Button
+              size="sm"
+              onClick={(e) => {
+                e.preventDefault();
+                const firstColor = product.colors?.[0] || 'default';
+                onAddToCart(product, firstColor);
+              }}
+              disabled={product.stock === 0}
+              data-testid={`button-add-to-cart-${product.id}`}
+            >
+              {product.stock === 0 ? "Sold Out" : "Add to Cart"}
+            </Button>
+          )}
         </div>
       </div>
     </Card>

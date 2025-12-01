@@ -47,7 +47,7 @@ export default function Admin() {
     description: "",
     price: "",
     category: "",
-    color: "blue",
+    colors: [],
     imageUrl: "",
     images: [],
     stock: 10,
@@ -676,7 +676,7 @@ export default function Admin() {
       description: "",
       price: "",
       category: "",
-      color: "blue",
+      colors: [],
       imageUrl: "",
       images: [],
       stock: 10,
@@ -693,7 +693,7 @@ export default function Admin() {
       description: product.description,
       price: product.price,
       category: product.category,
-      color: product.color,
+      colors: product.colors || [],
       imageUrl: product.imageUrl,
       images: product.images || [],
       stock: product.stock,
@@ -712,7 +712,7 @@ export default function Admin() {
       description: product.description,
       price: product.price,
       category: product.category,
-      color: product.color,
+      colors: product.colors || [],
       imageUrl: product.imageUrl,
       images: product.images || [],
       stock: product.stock,
@@ -1451,34 +1451,43 @@ export default function Admin() {
                         </Select>
                       </div>
                       <div>
-                        <Label htmlFor="color">Color</Label>
-                        <Select
-                          value={productFormData.color}
-                          onValueChange={(value) => setProductFormData({ ...productFormData, color: value })}
-                        >
-                          <SelectTrigger data-testid="select-product-color">
-                            <SelectValue placeholder="Select color" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {colorVariants && colorVariants.length > 0 ? (
-                              colorVariants.map((variant) => (
-                                <SelectItem key={variant.id} value={variant.slug}>
-                                  <div className="flex items-center gap-2">
-                                    {variant.hexValue && (
-                                      <div 
-                                        className="w-4 h-4 rounded-full border"
-                                        style={{ backgroundColor: variant.hexValue }}
-                                      />
-                                    )}
-                                    {variant.name}
-                                  </div>
-                                </SelectItem>
-                              ))
-                            ) : (
-                              <SelectItem value="" disabled>No colors available</SelectItem>
-                            )}
-                          </SelectContent>
-                        </Select>
+                        <Label>Available Colors</Label>
+                        <div className="border rounded-md p-3 space-y-2 max-h-40 overflow-y-auto bg-background" data-testid="select-product-colors">
+                          {colorVariants && colorVariants.length > 0 ? (
+                            colorVariants.map((variant) => (
+                              <label key={variant.id} className="flex items-center gap-2 cursor-pointer hover:bg-muted/50 p-1 rounded">
+                                <input
+                                  type="checkbox"
+                                  checked={productFormData.colors?.includes(variant.slug) || false}
+                                  onChange={(e) => {
+                                    const currentColors = productFormData.colors || [];
+                                    if (e.target.checked) {
+                                      setProductFormData({ ...productFormData, colors: [...currentColors, variant.slug] });
+                                    } else {
+                                      setProductFormData({ ...productFormData, colors: currentColors.filter(c => c !== variant.slug) });
+                                    }
+                                  }}
+                                  className="w-4 h-4 rounded border-gray-300"
+                                  data-testid={`checkbox-color-${variant.slug}`}
+                                />
+                                {variant.hexValue && (
+                                  <div 
+                                    className="w-4 h-4 rounded-full border"
+                                    style={{ backgroundColor: variant.hexValue }}
+                                  />
+                                )}
+                                <span className="text-sm">{variant.name}</span>
+                              </label>
+                            ))
+                          ) : (
+                            <p className="text-sm text-muted-foreground">No colors available</p>
+                          )}
+                        </div>
+                        {productFormData.colors && productFormData.colors.length > 0 && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {productFormData.colors.length} color{productFormData.colors.length > 1 ? 's' : ''} selected
+                          </p>
+                        )}
                       </div>
                     </div>
                     <div>

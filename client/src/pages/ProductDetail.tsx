@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -6,10 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, ShieldCheck, Truck, RefreshCcw, ZoomIn, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
-import type { Product } from "@shared/schema";
+import type { Product, ColorVariant } from "@shared/schema";
 
 interface ProductDetailProps {
-  onAddToCart: (product: Product) => void;
+  onAddToCart: (product: Product, selectedColor: string) => void;
 }
 
 export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
@@ -18,6 +18,7 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
   const [isZooming, setIsZooming] = useState(false);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const imageContainerRef = useRef<HTMLDivElement>(null);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -32,6 +33,20 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
     queryKey: ["/api/products/slug", productSlug],
     enabled: !!productSlug,
   });
+
+  const { data: colorVariants } = useQuery<ColorVariant[]>({
+    queryKey: ["/api/color-variants"],
+  });
+
+  useEffect(() => {
+    if (product && product.colors && product.colors.length > 0 && !selectedColor) {
+      setSelectedColor(product.colors[0]);
+    }
+  }, [product, selectedColor]);
+
+  const getColorVariant = (slug: string) => {
+    return colorVariants?.find(v => v.slug === slug);
+  };
 
   const formatPrice = (price: string) => {
     return new Intl.NumberFormat('en-US', {
@@ -201,8 +216,7 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
                 <p className="text-3xl font-semibold mb-2" data-testid="text-product-price">
                   {formatPrice(product.price)}
                 </p>
-                <div className="flex gap-2 items-center">
-                  <Badge variant="secondary">{formatColor(product.color)}</Badge>
+                <div className="flex flex-wrap gap-2 items-center">
                   <Badge variant="secondary">{product.category}</Badge>
                   {product.stock < 5 && product.stock > 0 && (
                     <Badge variant="destructive">Only {product.stock} left</Badge>
@@ -212,6 +226,42 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
                   )}
                 </div>
               </div>
+
+              <Separator />
+
+              {/* Color Selection */}
+              {product.colors && product.colors.length > 0 && (
+                <div>
+                  <h3 className="font-semibold mb-3">Select Color</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {product.colors.map((colorSlug) => {
+                      const variant = getColorVariant(colorSlug);
+                      return (
+                        <button
+                          key={colorSlug}
+                          onClick={() => setSelectedColor(colorSlug)}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-md border transition-all ${
+                            selectedColor === colorSlug
+                              ? 'border-primary ring-2 ring-primary/20 bg-primary/5'
+                              : 'border-border hover:border-muted-foreground/50'
+                          }`}
+                          data-testid={`button-color-${colorSlug}`}
+                        >
+                          {variant?.hexValue && (
+                            <div 
+                              className="w-5 h-5 rounded-full border"
+                              style={{ backgroundColor: variant.hexValue }}
+                            />
+                          )}
+                          <span className="text-sm font-medium">
+                            {variant?.name || formatColor(colorSlug)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <Separator />
 
@@ -229,10 +279,27 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
               <div className="space-y-3">
                 <h3 className="font-semibold">Specifications</h3>
                 <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Color</span>
-                    <span className="font-medium">{formatColor(product.color)}</span>
-                  </div>
+                  {selectedColor && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Selected Color</span>
+                      <span className="font-medium flex items-center gap-2">
+                        {(() => {
+                          const variant = getColorVariant(selectedColor);
+                          return (
+                            <>
+                              {variant?.hexValue && (
+                                <div 
+                                  className="w-4 h-4 rounded-full border"
+                                  style={{ backgroundColor: variant.hexValue }}
+                                />
+                              )}
+                              {variant?.name || formatColor(selectedColor)}
+                            </>
+                          );
+                        })()}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Category</span>
                     <span className="font-medium capitalize">{product.category}</span>
@@ -247,11 +314,15 @@ export default function ProductDetail({ onAddToCart }: ProductDetailProps) {
               <Button
                 size="lg"
                 className="w-full"
-                onClick={() => onAddToCart(product)}
-                disabled={product.stock === 0}
+                onClick={() => {
+                  if (selectedColor) {
+                    onAddToCart(product, selectedColor);
+                  }
+                }}
+                disabled={product.stock === 0 || !selectedColor}
                 data-testid="button-add-to-cart"
               >
-                {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
+                {product.stock === 0 ? "Out of Stock" : !selectedColor ? "Select a Color" : "Add to Cart"}
               </Button>
 
               <div className="space-y-3 pt-4">
