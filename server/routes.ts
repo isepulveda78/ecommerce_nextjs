@@ -6,7 +6,7 @@ import multer from "multer";
 import { JSDOM } from "jsdom";
 import createDOMPurify from "dompurify";
 import { storage } from "./storage";
-import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema, insertSiteSettingsSchema } from "@shared/schema";
+import { insertOrderSchema, insertOrderItemSchema, insertProductSchema, insertCategorySchema, insertSiteSettingsSchema, insertCustomOrderSchema, updateCustomOrderStatusSchema } from "@shared/schema";
 import { z } from "zod";
 import { setupAuth, isAuthenticated, isAdmin } from "./auth";
 
@@ -529,6 +529,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(orders);
     } catch (error: any) {
       res.status(500).json({ message: "Error fetching orders: " + error.message });
+    }
+  });
+
+  // Custom Order Routes
+  
+  // Public: Submit a custom order request (no authentication required)
+  app.post("/api/custom-orders", async (req: any, res) => {
+    try {
+      const validatedData = insertCustomOrderSchema.parse(req.body);
+      
+      // Sanitize the description HTML
+      const sanitizedDescription = sanitizeRichTextContent(validatedData.description);
+      
+      // If user is authenticated, attach their ID
+      const customOrderData = {
+        ...validatedData,
+        description: sanitizedDescription,
+        userId: req.user?.id || null,
+      };
+      
+      const customOrder = await storage.createCustomOrder(customOrderData);
+      res.status(201).json(customOrder);
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid custom order data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Error creating custom order: " + error.message });
+    }
+  });
+
+  // Public: Upload images for custom order (using ImgBB)
+  app.post("/api/custom-orders/upload-image", upload.single('image'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+
+      const imgbbApiKey = process.env.IMGBB_API_KEY;
+      if (!imgbbApiKey) {
+        return res.status(500).json({ message: "Image hosting not configured" });
+      }
+
+      const base64Image = req.file.buffer.toString('base64');
+
+      const formData = new URLSearchParams();
+      formData.append('key', imgbbApiKey);
+      formData.append('image', base64Image);
+
+      const response = await fetch('https://api.imgbb.com/1/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (!result.success) {
+        return res.status(500).json({ message: "Failed to upload image to hosting service" });
+      }
+
+      res.json({ url: result.data.url });
+    } catch (error: any) {
+      res.status(500).json({ message: "Error uploading image: " + error.message });
+    }
+  });
+
+  // Admin: Get all custom orders
+  app.get("/api/admin/custom-orders", isAdmin, async (req, res) => {
+    try {
+      const status = req.query.status as string | undefined;
+      const customOrders = await storage.getCustomOrders(status);
+      res.json(customOrders);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching custom orders: " + error.message });
+    }
+  });
+
+  // Admin: Get a single custom order
+  app.get("/api/admin/custom-orders/:id", isAdmin, async (req, res) => {
+    try {
+      const customOrder = await storage.getCustomOrder(req.params.id);
+      if (!customOrder) {
+        return res.status(404).json({ message: "Custom order not found" });
+      }
+      res.json(customOrder);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching custom order: " + error.message });
+    }
+  });
+
+  // Admin: Update custom order status
+  app.patch("/api/admin/custom-orders/:id", isAdmin, async (req, res) => {
+    try {
+      const validatedData = updateCustomOrderStatusSchema.parse(req.body);
+      const customOrder = await storage.updateCustomOrderStatus(req.params.id, validatedData);
+      res.json(customOrder);
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid update data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Error updating custom order: " + error.message });
     }
   });
 
