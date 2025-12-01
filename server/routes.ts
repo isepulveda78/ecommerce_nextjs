@@ -676,13 +676,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Admin: Get all users
+  // Admin: Get all users with filtering and pagination
   app.get("/api/admin/users", isAdmin, async (req, res) => {
     try {
-      const users = await storage.getAllUsers();
-      // Remove password hashes before sending
-      const safeUsers = users.map(({ passwordHash, ...user }) => user);
-      res.json(safeUsers);
+      const { search, admin, page, limit } = req.query;
+      
+      // Validate admin filter
+      const adminStatus = admin as string | undefined;
+      if (adminStatus && !['all', '0', '1'].includes(adminStatus)) {
+        return res.status(400).json({ message: "Invalid admin filter. Must be 'all', '0', or '1'." });
+      }
+      
+      // Validate pagination params
+      const pageNum = page ? parseInt(page as string) : 1;
+      const limitNum = limit ? parseInt(limit as string) : 10;
+      
+      if (isNaN(pageNum) || pageNum < 1) {
+        return res.status(400).json({ message: "Invalid page number." });
+      }
+      if (isNaN(limitNum) || limitNum < 1 || limitNum > 100) {
+        return res.status(400).json({ message: "Invalid limit. Must be between 1 and 100." });
+      }
+      
+      const result = await storage.getUsers(
+        { search: search as string | undefined, adminStatus: (adminStatus || 'all') as 'all' | '0' | '1' },
+        { page: pageNum, limit: limitNum }
+      );
+      
+      res.json(result);
     } catch (error: any) {
       res.status(500).json({ message: "Error fetching users: " + error.message });
     }

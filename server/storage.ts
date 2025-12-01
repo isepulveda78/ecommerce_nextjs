@@ -468,7 +468,7 @@ export class DatabaseStorage implements IStorage {
   ): Promise<Order> {
     const [order] = await db
       .update(orders)
-      .set({ stripePaymentIntentId })
+      .set({ paymentId: stripePaymentIntentId })
       .where(eq(orders.id, orderId))
       .returning();
     if (!order) {
