@@ -134,6 +134,53 @@ export const insertOrderItemSchema = createInsertSchema(orderItems).omit({
 export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
 export type OrderItem = typeof orderItems.$inferSelect;
 
+// Custom order requests table
+export const customOrders = pgTable("custom_orders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id"), // Optional - link to authenticated user
+  customerName: text("customer_name").notNull(),
+  customerEmail: text("customer_email").notNull(),
+  customerPhone: text("customer_phone"),
+  description: text("description").notNull(),
+  referenceImages: text("reference_images").array().default([]),
+  metalPreference: text("metal_preference"),
+  gemstonePreference: text("gemstone_preference"),
+  budgetRange: text("budget_range"),
+  timeline: text("timeline"),
+  status: text("status").notNull().default("pending"), // pending, reviewing, quoted, accepted, in_progress, completed, declined
+  adminNotes: text("admin_notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertCustomOrderSchema = createInsertSchema(customOrders).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  status: true,
+  adminNotes: true,
+}).extend({
+  customerName: z.string().min(1, "Name is required").max(100),
+  customerEmail: z.string().email("Valid email is required"),
+  customerPhone: z.string().max(20).optional().or(z.literal("")),
+  description: z.string().min(10, "Please provide a description of at least 10 characters").max(5000),
+  referenceImages: z.array(z.string().url()).max(10).optional(),
+  metalPreference: z.string().max(100).optional().or(z.literal("")),
+  gemstonePreference: z.string().max(100).optional().or(z.literal("")),
+  budgetRange: z.string().max(100).optional().or(z.literal("")),
+  timeline: z.string().max(200).optional().or(z.literal("")),
+  userId: z.string().optional().nullable(),
+});
+
+export const updateCustomOrderStatusSchema = z.object({
+  status: z.enum(["pending", "reviewing", "quoted", "accepted", "in_progress", "completed", "declined"]),
+  adminNotes: z.string().max(5000).optional(),
+});
+
+export type InsertCustomOrder = z.infer<typeof insertCustomOrderSchema>;
+export type CustomOrder = typeof customOrders.$inferSelect;
+export type UpdateCustomOrderStatus = z.infer<typeof updateCustomOrderStatusSchema>;
+
 // Cart item type (client-side only, not persisted)
 export const cartItemSchema = z.object({
   product: z.object({
